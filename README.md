@@ -39,6 +39,7 @@ We provide builds for Windows, Linux, and OSX.
 Running from the command prompt will present connection information and some debugging.
 Optionally, you may set a password for the dungeon master and/or players by setting the environmental variables `DM_PASSWORD` and `PC_PASSWORD` when starting the app. e.g. for linux `PC_PASSWORD='password1' DM_PASSWORD='password2' ./dungeon-revealer-linux`
 Leaving a variable undefined will disable authentication and allow public access for that section of the map.
+If only `PC_PASSWORD` is set, the DM section is protected by that same password. Always set `DM_PASSWORD` if players must not access the DM section.
 
 ##### Linux
 

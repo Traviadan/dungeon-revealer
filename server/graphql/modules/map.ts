@@ -4,7 +4,8 @@ import { pipe } from "fp-ts/lib/function";
 import * as E from "fp-ts/lib/Either";
 import * as io from "io-ts";
 import * as Relay from "./relay-spec";
-import { t } from "..";
+import { t } from "../type-factory";
+import type { GraphQLContextType } from "../type-factory";
 import * as lib from "../../map-lib";
 import { MapEntity, MapGridEntity, MapTokenEntity } from "../../maps";
 import { IntegerFromString } from "../../io-types/integer-from-string";
@@ -14,6 +15,13 @@ import { getTokenImageById } from "../../token-image-lib";
 import { randomUUID } from "crypto";
 
 const sequenceRT = sequenceT(RT.readerTask);
+
+const getAccessToken = (
+  context: Pick<GraphQLContextType, "accessControl" | "session">
+) =>
+  context.accessControl.getAccessToken(
+    context.session.role === "admin" ? "DM" : "PC"
+  );
 
 const GraphQLMapTokenUpdateManyPropertiesInput = t.inputObjectType({
   name: "MapTokenUpdateManyPropertiesInput",
@@ -525,13 +533,7 @@ const GraphQLMapType = t.objectType<MapEntity>({
       resolve: (source, _, context) =>
         `${context.publicUrl}/api/map/${
           source.id
-        }/map?authorization=${encodeURIComponent(
-          (context.session.role === "admin"
-            ? process.env["DM_PASSWORD"]
-            : context.session.role === "user"
-            ? process.env["PC_PASSWORD"]
-            : null) ?? ""
-        )}`,
+        }/map?authorization=${getAccessToken(context)}`,
     }),
     t.field({
       name: "fogProgressImageUrl",
@@ -541,13 +543,9 @@ const GraphQLMapType = t.objectType<MapEntity>({
       resolve: (source, _, context) =>
         `${context.publicUrl}/api/map/${
           source.id
-        }/fog?authorization=${encodeURIComponent(
-          (context.session.role === "admin"
-            ? process.env["DM_PASSWORD"]
-            : context.session.role === "user"
-            ? process.env["PC_PASSWORD"]
-            : null) ?? ""
-        )}&cache_buster=${source.fogProgressRevision}`,
+        }/fog?authorization=${getAccessToken(context)}&cache_buster=${
+          source.fogProgressRevision
+        }`,
     }),
     t.field({
       name: "fogLiveImageUrl",
@@ -556,13 +554,9 @@ const GraphQLMapType = t.objectType<MapEntity>({
       resolve: (source, _, context) =>
         `${context.publicUrl}/api/map/${
           source.id
-        }/fog-live?authorization=${encodeURIComponent(
-          (context.session.role === "admin"
-            ? process.env["DM_PASSWORD"]
-            : context.session.role === "user"
-            ? process.env["PC_PASSWORD"]
-            : null) ?? ""
-        )}&cache_buster=${source.fogLiveRevision}`,
+        }/fog-live?authorization=${getAccessToken(context)}&cache_buster=${
+          source.fogLiveRevision
+        }`,
     }),
     t.field({
       name: "grid",

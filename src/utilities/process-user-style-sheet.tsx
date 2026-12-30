@@ -3,8 +3,13 @@ import postcss, { stringify, Plugin, AnyNode } from "postcss";
 const prefixRulesPlugin = (prefix: string): Plugin => ({
   postcssPlugin: "prefix-rules",
   Rule: (ruleNode) => {
-    if (!ruleNode.selector.startsWith(prefix)) {
-      ruleNode.assign({ selector: `${prefix} ${ruleNode.selector}` });
+    // every selector of a list must be prefixed (e.g. ".foo, body")
+    const selectors = ruleNode.selectors.map((selector) =>
+      selector.startsWith(prefix) ? selector : `${prefix} ${selector}`
+    );
+    // re-assigning an unchanged value would cause an infinite loop
+    if (selectors.some((value, index) => value !== ruleNode.selectors[index])) {
+      ruleNode.selectors = selectors;
     }
   },
 });
@@ -12,7 +17,7 @@ const prefixRulesPlugin = (prefix: string): Plugin => ({
 /**
  * Verify whether a property is potential XSS.
  */
-const regexJavascriptUrl = /javascript\s*\:/gim;
+const regexJavascriptUrl = /javascript\s*\:/i;
 const isXSSValue = (value: string) => regexJavascriptUrl.test(value);
 
 type CSSRule = boolean | ((value: string) => boolean);
@@ -106,6 +111,18 @@ const applyPropertyAllowListPLugin = (): Plugin => ({
   },
 });
 
+/**
+ * Imported style-sheets would bypass both the scoping and the property allow list.
+ */
+const removeImportsPlugin = (): Plugin => ({
+  postcssPlugin: "remove-imports",
+  AtRule: (atRuleNode) => {
+    if (atRuleNode.name.toLowerCase() === "import") {
+      atRuleNode.remove();
+    }
+  },
+});
+
 const stringifyAst = (root: AnyNode) => {
   let result = "";
   stringify(root, (part) => {
@@ -127,6 +144,7 @@ export const processUserStyleSheet =
   (opts: ProcessUserStyleSheetOptions) =>
   (css: string): Promise<Array<string>> =>
     postcss(
+      removeImportsPlugin(),
       prefixRulesPlugin(opts.selectorScope),
       applyPropertyAllowListPLugin()
     )

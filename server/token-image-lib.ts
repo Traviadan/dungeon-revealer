@@ -39,6 +39,7 @@ type TokenImageUploadRegisterRecord = {
   sha256: string;
   fileExtension: string;
   createdAt: Date;
+  isUploaded: boolean;
 };
 
 export type TokenImageUploadRegister = Map<
@@ -102,17 +103,12 @@ export const createTokenImageUploadRequestUrl = (params: {
   pipe(
     RT.ask<TokenImageUploadRegisterDependency>(),
     RT.chain((deps) => () => {
-      let record = deps.tokenImageUploadRegister.get(params.sha256);
-
-      if (!record) {
-        record = {
-          sha256: params.sha256,
-          fileExtension: params.extension,
-          createdAt: new Date(),
-        };
-      }
-
-      deps.tokenImageUploadRegister.set(params.sha256, record);
+      deps.tokenImageUploadRegister.set(params.sha256, {
+        sha256: params.sha256,
+        fileExtension: params.extension,
+        createdAt: new Date(),
+        isUploaded: false,
+      });
       return () =>
         Promise.resolve(
           `${deps.publicUrl}/files/token-image/${params.sha256}.${params.extension}`
@@ -169,12 +165,13 @@ export const createTokenImage = (params: {
                   sourceSha256: params.sourceSha256,
                   fileExtension: record.fileExtension,
                 }),
-                RT.map((tokenImageId) =>
-                  RT.of({
+                RT.map((tokenImageId) => {
+                  deps.tokenImageUploadRegister.delete(params.sha256);
+                  return RT.of({
                     type: "Success",
                     tokenImageId,
-                  } as CreateTokenImageResult)
-                ),
+                  } as CreateTokenImageResult);
+                }),
                 RT.flatten
               )
             : RT.of({

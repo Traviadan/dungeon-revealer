@@ -3,7 +3,14 @@ import { roll } from "@airjp73/dice-notation";
 import { Liquid, LiquidError } from "liquidjs";
 import type { Json } from "fp-ts/lib/Json";
 import type { PubSub } from "@graphql-yoga/subscription";
-import { DiceRollResult, isDiceRollResult, tryRoll } from "./roll-dice";
+import {
+  createDiceBudget,
+  DiceBudget,
+  DiceLimitError,
+  DiceRollResult,
+  isDiceRollResult,
+  tryRoll,
+} from "./roll-dice";
 
 type SharedResourceType =
   | { type: "NOTE"; id: string }
@@ -43,7 +50,8 @@ export type ApplicationRecordSchema =
 const isDiceRoll = (part: string) => part.startsWith("[") && part.endsWith("]");
 
 const processRawContent = (
-  message: string
+  message: string,
+  diceBudget: DiceBudget
 ): { content: string; diceRolls: DiceRollResult[] } => {
   const parts = message.split(/(\[[^\[]*\])/).filter(Boolean);
 
@@ -54,7 +62,7 @@ const processRawContent = (
   for (const part of parts) {
     if (part.startsWith("[") && part.endsWith("]")) {
       const notation = part.slice(1, part.length - 1);
-      const rollResult = tryRoll(notation);
+      const rollResult = tryRoll(notation, diceBudget);
       if (rollResult) {
         content = content + `{${diceRollIndex}}`;
         diceRollIndex = diceRollIndex + 1;
@@ -70,12 +78,16 @@ const processRawContent = (
 };
 
 const processVariables = (
-  variables: Record<string, string>
+  variables: Record<string, string>,
+  diceBudget: DiceBudget
 ): Record<string, DiceRollResult | Json> => {
   return Object.fromEntries(
     Object.entries(variables).map(([key, value]) => {
       if (typeof value === "string" && isDiceRoll(value)) {
-        const rollResult = tryRoll(value.slice(1, value.length - 1));
+        const rollResult = tryRoll(
+          value.slice(1, value.length - 1),
+          diceBudget
+        );
         return [key, rollResult?.(key) ?? value];
       }
       return [key, value];
@@ -85,6 +97,7 @@ const processVariables = (
 
 const diceRollSymbol = Symbol("DiceRoll");
 const generateIdSymbol = Symbol("GenerateId");
+const diceBudgetSymbol = Symbol("DiceBudget");
 
 export type NewMessagesPayload = {
   messages: Array<ApplicationRecordSchema>;
@@ -109,13 +122,22 @@ type TemplateEnvironment = {
    * The dice rolls generated via the `diceRoll` filter receive a unique id.
    */
   [generateIdSymbol]: () => string;
+  /**
+   * The amount of dice that can still be rolled within the current message.
+   */
+  [diceBudgetSymbol]: DiceBudget;
 };
 
 const MAXIMUM_CHAT_SIZE = 500;
+const MAXIMUM_MESSAGE_LENGTH = 100_000;
 
 const createTemplateEngine = () => {
   const templateEngine = new Liquid({
     relativeReference: false,
+    // Everyone can send templates. These limits ensure that a single message can not block the server.
+    parseLimit: MAXIMUM_MESSAGE_LENGTH,
+    renderLimit: 500,
+    memoryLimit: 1_000_000,
     fs: {
       exists: () => Promise.reject(new Error("Not supported.")),
       readFile: () => Promise.reject(new Error("Not supported.")),
@@ -148,8 +170,8 @@ const createTemplateEngine = () => {
     },
   });
   templateEngine.registerFilter("diceRoll", function (value) {
-    const maybeRoll = tryRoll(value);
     const environment = this.context.environments as TemplateEnvironment;
+    const maybeRoll = tryRoll(value, environment[diceBudgetSymbol]);
     const id = environment[generateIdSymbol]();
     return maybeRoll?.(id) ?? null;
   });
@@ -184,22 +206,34 @@ export const createChat = ({
     rawContent: string;
     variables: { [key: string]: string };
   }): null | string => {
-    // Apply normal dice roll logic
-    const { content, diceRolls } = processRawContent(args.rawContent);
-    let filterDiceRollIds = 0;
-    const scope: TemplateEnvironment = {
-      context: {
-        authorName: args.authorName,
-      },
-      vars: processVariables(args.variables),
-      [diceRollSymbol]: [],
-      [generateIdSymbol]: () => {
-        return String(++filterDiceRollIds);
-      },
-    };
+    if (args.rawContent.length > MAXIMUM_MESSAGE_LENGTH) {
+      return "The message is too long.";
+    }
 
     try {
+      const diceBudget = createDiceBudget();
+      // Apply normal dice roll logic
+      const { content, diceRolls } = processRawContent(
+        args.rawContent,
+        diceBudget
+      );
+      let filterDiceRollIds = 0;
+      const scope: TemplateEnvironment = {
+        context: {
+          authorName: args.authorName,
+        },
+        vars: processVariables(args.variables, diceBudget),
+        [diceRollSymbol]: [],
+        [generateIdSymbol]: () => {
+          return String(++filterDiceRollIds);
+        },
+        [diceBudgetSymbol]: diceBudget,
+      };
+
       const text = templateEngine.parseAndRenderSync(content, scope);
+      if (text.length > MAXIMUM_MESSAGE_LENGTH) {
+        return "The message is too long.";
+      }
       const message: ApplicationRecordSchema = {
         id: randomUUID(),
         type: "USER_MESSAGE",
@@ -213,7 +247,14 @@ export const createChat = ({
 
       return null;
     } catch (err) {
+      if (err instanceof DiceLimitError) {
+        return err.message;
+      }
       if (err instanceof LiquidError) {
+        // errors thrown by our own filters are wrapped
+        if (err.originalError instanceof DiceLimitError) {
+          return err.originalError.message;
+        }
         return err.message + "\n\n" + err.context;
       }
       return "Unexpected Error occurred.";

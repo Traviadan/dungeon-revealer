@@ -6,7 +6,7 @@ import * as notes from "../notes-lib";
 import { flow } from "fp-ts/lib/function";
 import * as RTE from "fp-ts/lib/ReaderTaskEither";
 import * as RT from "fp-ts/lib/ReaderTask";
-import * as util from "../util";
+import { handleFileUpload } from "../file-upload";
 import { iterateStream } from "../iterate-stream";
 import { Readable } from "stream";
 
@@ -57,6 +57,23 @@ export const resolveStreamContentString = (input: Readable) =>
     });
   });
 
+const openZip = (filePath: string) => {
+  const unzipStream = unzipper.Parse({ forceStream: true });
+  // A corrupted entry never ends, the error is only reported on the parent stream.
+  const failed = new Promise<never>((_, reject) => {
+    unzipStream.on("error", reject);
+  });
+  // It is not guaranteed that someone is waiting for this promise when the error occurs.
+  // An unhandled error would otherwise stop the whole server.
+  failed.catch(() => undefined);
+
+  const fileStream = fs.createReadStream(filePath);
+  fileStream.on("error", (err) => unzipStream.destroy(err));
+  const entries = iterateStream<unzipper.Entry>(unzipStream);
+  fileStream.pipe(unzipStream);
+  return { entries, failed, close: () => fileStream.destroy() };
+};
+
 type RoleMiddleware = {
   dm: express.RequestHandler;
   pc: express.RequestHandler;
@@ -70,99 +87,76 @@ type Dependencies = {
 export default ({ db, roleMiddleware }: Dependencies) => {
   const router = express.Router();
 
-  router.post("/notes/import", roleMiddleware.dm, (request, response) => {
-    request.setTimeout(0);
-    request.pipe(request.busboy);
+  router.post(
+    "/notes/import",
+    roleMiddleware.dm,
+    (request, _, next) => {
+      request.setTimeout(0);
+      next();
+    },
+    handleFileUpload(async (_, response, { filePath, fileName }) => {
+      let amountOfImportedRecords = 0;
+      let amountOfFailedRecords = 0;
 
-    let hasFile = false;
-
-    request.busboy.once(
-      "file",
-      (fieldname: string, file: fs.ReadStream, info: any) => {
-        const filename = info.filename;
-        hasFile = true;
-        let amountOfImportedRecords = 0;
-        let amountOfFailedRecords = 0;
-
-        if (filename.endsWith(".md")) {
-          const chunks = [] as Uint8Array[];
-          file.on("data", (chunk) => {
-            chunks.push(
-              new Uint8Array(
-                typeof chunk === "string" ? Buffer.from(chunk) : chunk
-              )
-            );
-          });
-
-          file.on("end", () => {
-            const noteContents = Buffer.concat(chunks).toString();
-            importNoteWithReport(filename)(noteContents)({ db })().then(
-              (result) => {
-                if (result.error === null) {
-                  amountOfImportedRecords = amountOfImportedRecords + 1;
-                } else {
-                  amountOfFailedRecords = amountOfFailedRecords + 1;
-                }
-
-                response.write(
-                  `\n` +
-                    JSON.stringify({
-                      amountOfImportedRecords,
-                      amountOfFailedRecords,
-                      latest: result,
-                    })
-                );
-                response.end();
-              }
-            );
-          });
-        } else if (filename.endsWith(".zip")) {
-          const tmpFile = util.getTmpFile(".zip");
-          file.pipe(fs.createWriteStream(tmpFile)).on("finish", async () => {
-            const unzipStream = unzipper.Parse({ forceStream: true });
-
-            const contentIterator = iterateStream<unzipper.Entry>(unzipStream);
-
-            fs.createReadStream(tmpFile).pipe(unzipStream);
-
-            for await (const entry of contentIterator) {
-              if (entry.type === "File" && entry.path.endsWith(".md")) {
-                const noteContents = await resolveStreamContentString(entry);
-
-                const result = await importNoteWithReport(entry.path)(
-                  noteContents
-                )({ db })();
-                if (result.error === null) {
-                  amountOfImportedRecords = amountOfImportedRecords + 1;
-                } else {
-                  amountOfFailedRecords = amountOfFailedRecords + 1;
-                }
-                response.write(
-                  `\n` +
-                    JSON.stringify({
-                      amountOfImportedRecords,
-                      amountOfFailedRecords,
-                      latest: result,
-                    })
-                );
-              } else {
-                entry.autodrain();
-              }
-            }
-            response.end();
-            await fs.unlink(tmpFile);
-          });
+      const writeResult = (result: ImportNoteResult) => {
+        if (result.error === null) {
+          amountOfImportedRecords = amountOfImportedRecords + 1;
+        } else {
+          amountOfFailedRecords = amountOfFailedRecords + 1;
         }
-      }
-    );
+        response.write(
+          `\n` +
+            JSON.stringify({
+              amountOfImportedRecords,
+              amountOfFailedRecords,
+              latest: result,
+            })
+        );
+      };
 
-    request.busboy.once("close", () => {
-      if (hasFile) {
+      if (fileName.endsWith(".md")) {
+        const noteContents = await fs.readFile(filePath, "utf-8");
+        writeResult(
+          await importNoteWithReport(fileName)(noteContents)({ db })()
+        );
+      } else if (fileName.endsWith(".zip")) {
+        const zip = openZip(filePath);
+        try {
+          for await (const entry of zip.entries) {
+            if (entry.type === "File" && entry.path.endsWith(".md")) {
+              const noteContents = await Promise.race([
+                resolveStreamContentString(entry),
+                zip.failed,
+              ]);
+              writeResult(
+                await importNoteWithReport(entry.path)(noteContents)({ db })()
+              );
+            } else {
+              entry.autodrain();
+            }
+          }
+        } catch (err) {
+          console.error(err);
+          writeResult({
+            data: null,
+            error: {
+              code: "FAILED_IMPORT",
+              message: `Failed reading '${fileName}'. The file seems to be corrupted.`,
+            },
+          });
+        } finally {
+          zip.close();
+        }
+      } else {
+        response.status(422).json({
+          data: null,
+          error: "Only .md and .zip files can be imported.",
+        });
         return;
       }
-      response.status(422).json({ data: null, error: "No file was sent." });
-    });
-  });
+      response.end();
+    })
+  );
 
   return router;
 };

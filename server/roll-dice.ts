@@ -233,7 +233,38 @@ const rollRules: DiceRule<RollToken>[] = [
   rollRuleKeepHighestN,
 ];
 
-const { roll } = createDiceRoller(withPlugins(...rollRules));
+const { roll, tokenize } = createDiceRoller(withPlugins(...rollRules));
+
+export class DiceLimitError extends Error {}
+
+/**
+ * Limits the amount of dice that can be rolled, as rolling an excessive amount blocks the whole server.
+ */
+export type DiceBudget = { remaining: number };
+
+export const MAXIMUM_DICE_PER_MESSAGE = 1000;
+
+export const createDiceBudget = (): DiceBudget => ({
+  remaining: MAXIMUM_DICE_PER_MESSAGE,
+});
+
+const countDice = (input: string): number =>
+  tokenize(input).reduce(
+    (total, token) =>
+      token.type === "DiceRoll" && token.detailType !== "_Constant"
+        ? total + (token.detail.count ?? token.detail.numDice)
+        : total,
+    0
+  );
+
+const spendDiceBudget = (input: string, budget: DiceBudget) => {
+  budget.remaining = budget.remaining - countDice(input);
+  if (budget.remaining < 0) {
+    throw new DiceLimitError(
+      `A message can not contain more than ${MAXIMUM_DICE_PER_MESSAGE} dice.`
+    );
+  }
+};
 
 export type DiceRollDetail =
   | {
@@ -371,11 +402,18 @@ const formatRoll = (result: RollInformation, id: string): DiceRollResult => {
 };
 
 // We map the result to our own representation
-export const tryRoll = (input: string) => {
+export const tryRoll = (
+  input: string,
+  budget: DiceBudget = createDiceBudget()
+) => {
   try {
+    spendDiceBudget(input, budget);
     const result = roll(input);
     return (id: string) => formatRoll(result, id);
   } catch (err) {
+    if (err instanceof DiceLimitError) {
+      throw err;
+    }
     // TODO: Better error handling :/
     return null;
   }

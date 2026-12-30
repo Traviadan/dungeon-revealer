@@ -1,4 +1,4 @@
-import { t } from "../..";
+import { t } from "../../type-factory";
 
 export const GraphQLPageInfoType = t.objectType<{
   hasNextPage?: boolean;

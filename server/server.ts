@@ -19,6 +19,8 @@ import { EventEmitter } from "events";
 import type { getEnv } from "./env";
 import createGraphQLRouter from "./routes/graphql";
 import createNotesRouter from "./routes/notes";
+import { createAccessControl, redactCredentials } from "./access-control";
+import { toPlayerMap } from "./token-updates";
 import type {
   ErrorRequestHandler,
   RequestHandler,
@@ -56,6 +58,9 @@ export const bootstrapServer = async (env: ReturnType<typeof getEnv>) => {
 
   // Not sure if this is needed, Chrome seems to grab the favicon just fine anyway
   // Maybe for cross-browser support
+  logger.token("url", (req: Request) =>
+    redactCredentials(req.originalUrl || req.url)
+  );
   app.use(logger("dev"));
   app.use(
     favicon(path.resolve(env.PUBLIC_PATH, "images", "icons", "favicon.ico"))
@@ -65,24 +70,10 @@ export const bootstrapServer = async (env: ReturnType<typeof getEnv>) => {
   app.use(bodyParser.json({ limit: "50mb" }));
   app.use(bodyParser.urlencoded({ limit: "50mb", extended: true }));
 
-  const getRole = (password: string) => {
-    let role = null;
-    if (env.PC_PASSWORD) {
-      if (password === env.PC_PASSWORD) {
-        role = "PC";
-      }
-    } else {
-      role = "PC";
-    }
-    if (env.DM_PASSWORD) {
-      if (password === env.DM_PASSWORD) {
-        role = "DM";
-      }
-    } else {
-      role = "DM";
-    }
-    return role;
-  };
+  const accessControl = createAccessControl({
+    dmPassword: env.DM_PASSWORD,
+    pcPassword: env.PC_PASSWORD,
+  });
 
   const authorizationMiddleware: RequestHandler = (req, res, next) => {
     const authHeader = req.headers.authorization;
@@ -95,7 +86,7 @@ export const bootstrapServer = async (env: ReturnType<typeof getEnv>) => {
       token = authParam;
     }
 
-    (req as RequestWithRole).role = getRole(token as string);
+    (req as RequestWithRole).role = accessControl.getRole(token);
     next();
   };
 
@@ -152,6 +143,9 @@ export const bootstrapServer = async (env: ReturnType<typeof getEnv>) => {
     if (activeMapId) {
       activeMap = maps.get(activeMapId);
     }
+    if (activeMap && (req as RequestWithRole).role !== "DM") {
+      activeMap = toPlayerMap(activeMap);
+    }
 
     res.status(200).json({
       error: null,
@@ -207,6 +201,7 @@ export const bootstrapServer = async (env: ReturnType<typeof getEnv>) => {
     maps,
     settings,
     emitter,
+    accessControl,
   });
   const notesImportRouter = createNotesRouter({ db, roleMiddleware });
 
@@ -246,29 +241,21 @@ export const bootstrapServer = async (env: ReturnType<typeof getEnv>) => {
     next(err);
   });
 
-  // error handlers
-
-  // development error handler
-  // will print stacktrace
-  if (app.get("env") === "development") {
-    app.use(((err, _, res) => {
-      res.status(err.status || 500);
-      res.render("error", {
-        message: err.message,
-        error: err,
-      });
-    }) as ErrorRequestHandler);
-  }
-
-  // production error handler
-  // no stacktraces leaked to user
-  app.use(((err, req, res) => {
-    console.log(err);
-    res.status(err.status || 500);
-    res.render("error", {
-      message: err.message,
-      error: {},
-    });
+  // Express only treats handlers with exactly four parameters as error handlers.
+  // The default one would expose stack traces to users.
+  app.use(((err, _req, res, next) => {
+    const status = err.status || 500;
+    if (status >= 500) {
+      console.error(err);
+    }
+    if (res.headersSent) {
+      next(err);
+      return;
+    }
+    res
+      .status(status)
+      .type("text")
+      .send(http.STATUS_CODES[status] ?? "Error");
   }) as ErrorRequestHandler);
 
   const authenticatedSockets = new Set();
@@ -281,11 +268,15 @@ export const bootstrapServer = async (env: ReturnType<typeof getEnv>) => {
       role: "unauthenticated",
     });
 
-    socket.on("authenticate", ({ password, desiredRole }) => {
+    socket.on("authenticate", (payload: unknown) => {
+      const { password, desiredRole } = (
+        typeof payload === "object" && payload !== null ? payload : {}
+      ) as { password?: unknown; desiredRole?: unknown };
+
       socketIOGraphQLServer.disposeSocket(socket);
       socket.removeAllListeners();
 
-      const role = getRole(password);
+      const role = accessControl.getRole(password);
       if (role === null) {
         console.log(
           `WS ${socket.handshake.address} ${socket.id} client authenticate failed`
@@ -300,7 +291,7 @@ export const bootstrapServer = async (env: ReturnType<typeof getEnv>) => {
       authenticatedSockets.add(socket);
       socketSessionStore.set(socket, {
         id: socket.id,
-        role: role === "DM" ? desiredRole : "user",
+        role: role === "DM" && desiredRole === "admin" ? "admin" : "user",
       });
 
       socketIOGraphQLServer.registerSocket(socket);
