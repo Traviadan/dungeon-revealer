@@ -13,7 +13,7 @@ const PC = "pc-password";
 let directory: string;
 let port: number;
 let server: http.Server;
-let ioServer: { close: () => void };
+let closeServer: () => Promise<void>;
 let logs: Array<string>;
 const sockets: Array<Socket> = [];
 
@@ -201,14 +201,19 @@ beforeEach(async () => {
     VERSION: {} as any,
   });
   server = result.httpServer;
-  ioServer = result.io;
+  closeServer = async () => {
+    // this also closes the http server
+    await new Promise<void>((resolve) => result.io.close(() => resolve()));
+    // Windows can not delete the database file while it is open
+    await result.db.close();
+  };
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
   port = (server.address() as AddressInfo).port;
 });
 
 afterEach(async () => {
   sockets.splice(0).forEach((socket) => socket.close());
-  ioServer.close();
+  await closeServer();
   jest.restoreAllMocks();
   await fs.remove(directory);
 });

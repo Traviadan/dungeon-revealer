@@ -1,16 +1,8 @@
 "use strict";
 
-const once = require("lodash/once");
 const path = require("path");
 const fs = require("fs-extra");
 const { randomUUID } = require("crypto");
-
-/**
- *
- * @param {() => Promise<T>} task
- * @returns {() => Promise<T>}
- */
-const lazy = (task) => once(task);
 
 /**
  * @param {import("sqlite").Database} db
@@ -23,118 +15,109 @@ const createDatabaseInterface = (db) => {
     path,
   });
 
-  const getInsertOneStatement = lazy(() =>
-    db.prepare(`
-      INSERT INTO "file_uploads" (
-        "id",
-        "title",
-        "path",
-        "created_at"
-      ) VALUES (
-        ?, ?, ?, ?
-      );
-    `)
-  );
-
   /**
    * @param {{id: string; title: string; path: string; createdAt: number; }} id
    */
   const createFileUploadRecord = ({ id, title, path, createdAt }) =>
-    getInsertOneStatement().then((statement) =>
-      statement.run(id, title, path, createdAt)
+    db.run(
+      `
+        INSERT INTO "file_uploads" (
+          "id",
+          "title",
+          "path",
+          "created_at"
+        ) VALUES (
+          ?, ?, ?, ?
+        );
+      `,
+      [id, title, path, createdAt]
     );
-
-  const getSelectManyOffsetStatement = lazy(() =>
-    db.prepare(`
-      SELECT
-        "id",
-        "title",
-        "path",
-        "created_at"
-      FROM "file_uploads"
-      ORDER BY "created_at" DESC
-      LIMIT 20 OFFSET ?
-      ;
-    `)
-  );
 
   /**
    * @param {{ offset?: number }}} param0
    */
   const selectManyOffset = ({ offset = 0 }) =>
-    getSelectManyOffsetStatement()
-      .then((statement) => statement.all(offset))
+    db
+      .all(
+        `
+          SELECT
+            "id",
+            "title",
+            "path",
+            "created_at"
+          FROM "file_uploads"
+          ORDER BY "created_at" DESC
+          LIMIT 20 OFFSET ?
+          ;
+        `,
+        [offset]
+      )
       .then((records) => records.map(transformRecord));
-
-  const getSelectPathStatement = lazy(() =>
-    db.prepare(`
-      SELECT "path"
-      FROM "file_uploads"
-      WHERE
-        "id" = ?
-      ;
-    `)
-  );
 
   /**
    * @param {string} id
    */
   const selectPath = (id) =>
-    getSelectPathStatement()
-      .then((statement) => statement.get(id))
+    db
+      .get(
+        `
+          SELECT "path"
+          FROM "file_uploads"
+          WHERE
+            "id" = ?
+          ;
+        `,
+        [id]
+      )
       .then((record) => (record ? record.path : null));
-
-  const getSelectRecordByIdStatement = lazy(() =>
-    db.prepare(`
-      SELECT
-        "id",
-        "title",
-        "path",
-        "created_at"
-      FROM "file_uploads"
-      WHERE
-        "id" = ?
-      ;
-  `)
-  );
 
   /**
    * @param {string} id
    */
   const selectRecordById = (id) =>
-    getSelectRecordByIdStatement()
-      .then((statement) => statement.get(id))
+    db
+      .get(
+        `
+          SELECT
+            "id",
+            "title",
+            "path",
+            "created_at"
+          FROM "file_uploads"
+          WHERE
+            "id" = ?
+          ;
+        `,
+        [id]
+      )
       .then((record) => (record ? transformRecord(record) : null));
-
-  const getDeleteRecordByIdStatement = lazy(() =>
-    db.prepare(`
-      DELETE
-      FROM "file_uploads"
-      WHERE
-        "id" = ? 
-    `)
-  );
 
   /**
    * @param {string} id
    */
   const deleteRecordById = (id) =>
-    getDeleteRecordByIdStatement().then((statement) => statement.get(id));
-
-  const getUpdateTitleWhereIdStatement = lazy(() =>
-    db.prepare(`
-      UPDATE "file_uploads"
-      SET
-        "title" = ?
-      WHERE
-        "id" = ?
-      ;
-    `)
-  );
+    db.run(
+      `
+        DELETE
+        FROM "file_uploads"
+        WHERE
+          "id" = ?
+        ;
+      `,
+      [id]
+    );
 
   const updateTitleWhereId = (id, title) =>
-    getUpdateTitleWhereIdStatement().then((statement) =>
-      statement.get(title, id)
+    db.run(
+      `
+        UPDATE "file_uploads"
+        SET
+          "title" = ?
+        WHERE
+          "id" = ?
+        ;
+      `,
+      [title, id]
     );
 
   return {
