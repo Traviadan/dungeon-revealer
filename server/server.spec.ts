@@ -362,6 +362,28 @@ describe("sockets", () => {
 });
 
 describe("maps", () => {
+  test("replaces the image of a map", async () => {
+    const dm = await authenticate(DM, "admin");
+    const id = await createMap(dm);
+    const readImage = async () =>
+      (await request("GET", `/api/map/${id}/map`, { password: DM })).text;
+    const findImages = async () =>
+      (await fs.readdir(path.join(directory, "data", "maps", id))).filter(
+        (name) => name.startsWith("map")
+      );
+
+    // same extension as the current image
+    const same = { name: "new.png", content: "same extension" };
+    expect((await upload(`/api/map/${id}/map`, same)).status).toEqual(200);
+    expect(await readImage()).toEqual("same extension");
+    expect(await findImages()).toEqual(["map.png"]);
+
+    const other = { name: "new.jpg", content: "other extension" };
+    expect((await upload(`/api/map/${id}/map`, other)).status).toEqual(200);
+    expect(await readImage()).toEqual("other extension");
+    expect(await findImages()).toEqual(["map.jpg"]);
+  });
+
   test("players can not see hidden tokens", async () => {
     const dm = await authenticate(DM, "admin");
     const { mapId, hero } = await createActiveMapWithTokens(dm);
