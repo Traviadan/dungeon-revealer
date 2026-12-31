@@ -115,6 +115,16 @@ You can control which part of the map the players see, for example if the map is
 
 You can add token with the "Token" tool. Click anywhere on the map to place it. The token can be changed by opening the context menu trough right-clicking on a single token. You can alter it's label, color and size.
 
+###### Hit Points and Conditions
+
+Select one or multiple token to change their hit points and conditions in the panel on the right side.
+
+- Enter the maximum hit points to show a health bar above the token. Clear the input to remove it again.
+- Enter an amount and press "Damage" (or the enter key) or "Heal" to change the current hit points.
+- Click a condition to add it to the token or to remove it again. With "Edit" you can create your own conditions with a name and a color. They are available on all maps. The token shows the first two letters of each condition.
+
+You can see the exact hit points, the players only see the health bar without any numbers. Copied token keep their hit points and conditions.
+
 ##### Shortcuts
 
 | Key            | Functionality                                                                                 |

@@ -2,8 +2,7 @@ import * as React from "react";
 import graphql from "babel-plugin-relay/macro";
 import { useFragment, useMutation } from "relay-hooks";
 import { Box, Menu, MenuItem, MenuList } from "@chakra-ui/react";
-import { MapTokenEntity } from "./map-typings";
-import { useContextMenu } from "./map-context-menu";
+import { CopiedToken, useContextMenu } from "./map-context-menu";
 import { useSelectedItems } from "./shared-token-state";
 import { mapContextMenuRendererMapTokenRemoveManyMutation } from "./__generated__/mapContextMenuRendererMapTokenRemoveManyMutation.graphql";
 import {
@@ -46,6 +45,11 @@ const MapFragment = graphql`
         id
       }
       referenceId
+      currentHitPoints
+      maximumHitPoints
+      conditions {
+        id
+      }
     }
   }
 `;
@@ -57,12 +61,13 @@ export const ContextMenuRenderer = (props: {
 
   const getTokens = React.useCallback(
     (tokenIds: Set<string>) => {
-      const hits = new Map<string, MapTokenEntity>();
+      const hits = new Map<string, CopiedToken>();
       for (const token of map.tokens) {
         if (tokenIds.has(token.id)) {
           hits.set(token.id, {
             ...token,
             tokenImageId: token.tokenImage?.id ?? null,
+            conditionIds: token.conditions.map((condition) => condition.id),
             reference: token.referenceId
               ? {
                   id: token.referenceId,
@@ -122,6 +127,9 @@ export const ContextMenuRenderer = (props: {
             isMovableByPlayers: token.isMovableByPlayers,
             isLocked: token.isLocked,
             tokenImageId: token.tokenImageId,
+            currentHitPoints: token.currentHitPoints,
+            maximumHitPoints: token.maximumHitPoints,
+            conditionIds: token.conditionIds,
           });
         }
         mapTokenAddMany({

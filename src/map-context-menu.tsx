@@ -2,6 +2,12 @@ import * as React from "react";
 import create from "zustand";
 import { MapTokenEntity } from "./map-typings";
 
+export type CopiedToken = MapTokenEntity & {
+  currentHitPoints: number | null;
+  maximumHitPoints: number | null;
+  conditionIds: Array<string>;
+};
+
 export type ContextMenuState = {
   clientPosition: {
     x: number;
@@ -19,9 +25,9 @@ export type ContextMenuState = {
 
 export type ContextMenuStore = {
   state: ContextMenuState;
-  copyContent: Set<MapTokenEntity>;
+  copyContent: Set<CopiedToken>;
   showContextMenu: (state: ContextMenuState) => void;
-  setCopyContent: (content: Set<MapTokenEntity>) => void;
+  setCopyContent: (content: Set<CopiedToken>) => void;
 };
 
 const createStore = () =>
@@ -32,8 +38,9 @@ const createStore = () =>
     setCopyContent: (copyContent) => set({ copyContent }),
   }));
 
-export const ContextMenuStoreContext =
-  React.createContext<ReturnType<typeof createStore> | null>(null);
+export const ContextMenuStoreContext = React.createContext<ReturnType<
+  typeof createStore
+> | null>(null);
 
 type ArrayOrOne<T> = T | Array<T>;
 

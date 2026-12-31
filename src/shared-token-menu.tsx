@@ -3,7 +3,7 @@ import { animated, to } from "@react-spring/web";
 import { Box } from "@chakra-ui/react";
 import { useControls, useCreateStore, LevaInputs } from "leva";
 import graphql from "babel-plugin-relay/macro";
-import { useMutation, useQuery } from "relay-hooks";
+import { useFragment, useMutation, useQuery } from "relay-hooks";
 import create from "zustand";
 import { persist } from "zustand/middleware";
 import * as Json from "fp-ts/Json";
@@ -13,6 +13,8 @@ import * as io from "io-ts";
 import { ThemedLevaPanel } from "./themed-leva-panel";
 import { ChatPositionContext } from "./authenticated-app-shell";
 import { useSelectedItems } from "./shared-token-state";
+import { TokenStatusPanel } from "./token-status-panel";
+import type { sharedTokenMenu_MapFragment$key } from "./__generated__/sharedTokenMenu_MapFragment.graphql";
 import { levaPluginTokenImage } from "./leva-plugin/leva-plugin-token-image";
 import type { sharedTokenMenuUpdateManyMapTokenMutation } from "./__generated__/sharedTokenMenuUpdateManyMapTokenMutation.graphql";
 import type { sharedTokenMenuReferenceNoteQuery } from "./__generated__/sharedTokenMenuReferenceNoteQuery.graphql";
@@ -95,7 +97,17 @@ const tokenNoteDescriptionStateSelector = (state: TokenMenuExpandedState) =>
 const useTokenNoteDescriptionState = () =>
   useTokenMenuExpandedState(tokenNoteDescriptionStateSelector);
 
-export const SharedTokenMenu = (props: { currentMapId: string }) => {
+const SharedTokenMenuMapFragment = graphql`
+  fragment sharedTokenMenu_MapFragment on Map {
+    id
+    ...tokenStatusPanel_MapFragment
+  }
+`;
+
+export const SharedTokenMenu = (props: {
+  map: sharedTokenMenu_MapFragment$key;
+}) => {
+  const map = useFragment(SharedTokenMenuMapFragment, props.map);
   const chatPosition = React.useContext(ChatPositionContext);
   const [selectedItems] = useSelectedItems();
 
@@ -114,10 +126,11 @@ export const SharedTokenMenu = (props: { currentMapId: string }) => {
       }}
       onKeyDown={(ev) => ev.stopPropagation()}
     >
+      <TokenStatusPanel map={map} />
       {selectedItems.size === 0 ? null : selectedItems.size === 1 ? (
         <SingleTokenPanels store={firstMapValue(selectedItems)} />
       ) : (
-        <MultiTokenPanel currentMapId={props.currentMapId} />
+        <MultiTokenPanel currentMapId={map.id} />
       )}
     </animated.div>
   );

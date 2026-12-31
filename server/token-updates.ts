@@ -37,7 +37,10 @@ export const getInvalidTokenProperties = (updates: Record<string, unknown>) =>
 /**
  * Remove everything from the map that must not be visible to players.
  */
-export const toPlayerMap = (map: MapEntity): MapEntity => ({
+export const toPlayerMap = (map: MapEntity) => ({
   ...map,
-  tokens: map.tokens.filter((token) => token.isVisibleForPlayers),
+  tokens: map.tokens
+    .filter((token) => token.isVisibleForPlayers)
+    // players must only know the health ratio, which is available via GraphQL
+    .map(({ currentHitPoints, maximumHitPoints, ...token }) => token),
 });

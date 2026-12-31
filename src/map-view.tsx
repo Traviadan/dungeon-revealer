@@ -55,6 +55,7 @@ import {
   getVisibleMapArea,
   MapArea,
 } from "./utilities/visible-map-area";
+import { TokenStatusRenderer } from "./token-status-renderer";
 
 type Vector2D = [number, number];
 
@@ -65,8 +66,11 @@ enum LayerRenderOrder {
   tokenTextBackground = 3,
   tokenText = 4,
   tokenGesture = 5,
-  marker = 6,
-  outline = 7,
+  tokenStatusBackground = 6,
+  tokenStatusForeground = 7,
+  tokenStatusText = 8,
+  marker = 9,
+  outline = 10,
 }
 
 // convert image relative to three.js
@@ -176,6 +180,12 @@ const TokenListRenderer = (props: {
   );
 };
 
+const tokenStatusRenderOrder = {
+  background: LayerRenderOrder.tokenStatusBackground,
+  foreground: LayerRenderOrder.tokenStatusForeground,
+  text: LayerRenderOrder.tokenStatusText,
+};
+
 const TokenRendererMapTokenFragment = graphql`
   fragment mapView_TokenRendererMapTokenFragment on MapToken {
     id
@@ -194,6 +204,14 @@ const TokenRendererMapTokenFragment = graphql`
       url
     }
     referenceId
+    healthRatio
+    currentHitPoints
+    maximumHitPoints
+    conditions {
+      id
+      name
+      color
+    }
   }
 `;
 
@@ -766,6 +784,15 @@ const TokenRenderer = (props: {
             />
           </mesh>
         )}
+        <TokenStatusRenderer
+          healthRatio={token.healthRatio}
+          currentHitPoints={token.currentHitPoints}
+          maximumHitPoints={token.maximumHitPoints}
+          conditions={token.conditions}
+          radius={initialRadius}
+          opacity={values.isVisibleForPlayers ? 1 : 0.5}
+          renderOrder={tokenStatusRenderOrder}
+        />
       </animated.group>
       {/* Text should not be scaled and thus must be moved to a separate group. */}
       {textLabel ? (
