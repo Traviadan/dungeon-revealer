@@ -11,9 +11,11 @@ on:
 
 jobs:
   deploy-wiki:
+    # requires secrets of the original repository
+    if: github.repository == 'dungeon-revealer/dungeon-revealer'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v6
         with:
           # Fetch merge commit and last commit from pull request
           fetch-depth: 2

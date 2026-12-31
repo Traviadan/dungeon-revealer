@@ -4,11 +4,9 @@
   "name": "Node.js & TypeScript",
   "build": {
     "dockerfile": "Dockerfile",
-    // Update 'VARIANT' to pick a Node version: 16, 14, 12.
-    // Append -bullseye or -buster to pin to an OS version.
-    // Use -bullseye variants on local on arm64/Apple Silicon.
+    // Node.js 26 is not available for this image yet.
     "args": {
-      "VARIANT": "16-bullseye"
+      "VARIANT": "24-bookworm"
     }
   },
 

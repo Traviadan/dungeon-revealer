@@ -1,3 +1,41 @@
+diff --git a/node_modules/relay-compiler-language-typescript/lib/TypeScriptGenerator.js b/node_modules/relay-compiler-language-typescript/lib/TypeScriptGenerator.js
+index 399f0ed..b5e714c 100644
+--- a/node_modules/relay-compiler-language-typescript/lib/TypeScriptGenerator.js
++++ b/node_modules/relay-compiler-language-typescript/lib/TypeScriptGenerator.js
+@@ -49,7 +49,7 @@ var MaskTransform = require("relay-compiler/lib/transforms/MaskTransform");
+ var MatchTransform = require("relay-compiler/lib/transforms/MatchTransform");
+ var RefetchableFragmentTransform = require("relay-compiler/lib/transforms/RefetchableFragmentTransform");
+ var RelayDirectiveTransform = require("relay-compiler/lib/transforms/RelayDirectiveTransform");
+-var ts = require("typescript");
++var ts = require("./ts-compat");
+ var TypeScriptTypeTransformers_1 = require("./TypeScriptTypeTransformers");
+ var REF_TYPE = " $refType";
+ var FRAGMENT_REFS = " $fragmentRefs";
+diff --git a/node_modules/relay-compiler-language-typescript/lib/TypeScriptTypeTransformers.js b/node_modules/relay-compiler-language-typescript/lib/TypeScriptTypeTransformers.js
+index 1dd2dc2..809f995 100644
+--- a/node_modules/relay-compiler-language-typescript/lib/TypeScriptTypeTransformers.js
++++ b/node_modules/relay-compiler-language-typescript/lib/TypeScriptTypeTransformers.js
+@@ -1,7 +1,7 @@
+ "use strict";
+ Object.defineProperty(exports, "__esModule", { value: true });
+ exports.transformInputType = exports.transformScalarType = void 0;
+-var ts = require("typescript");
++var ts = require("./ts-compat");
+ function getInputObjectTypeIdentifier(schema, typeID) {
+     return schema.getTypeString(typeID);
+ }
+diff --git a/node_modules/relay-compiler-language-typescript/lib/addAnyTypeCast.js b/node_modules/relay-compiler-language-typescript/lib/addAnyTypeCast.js
+index bedf047..64d63d7 100644
+--- a/node_modules/relay-compiler-language-typescript/lib/addAnyTypeCast.js
++++ b/node_modules/relay-compiler-language-typescript/lib/addAnyTypeCast.js
+@@ -1,6 +1,6 @@
+ "use strict";
+ Object.defineProperty(exports, "__esModule", { value: true });
+-var ts = require("typescript");
++var ts = require("./ts-compat");
+ function addAsAnyToObjectLiterals(oldSource) {
+     function transformer(context) {
+         return function transform(rootNode) {
 diff --git a/node_modules/relay-compiler-language-typescript/lib/formatGeneratedModule.js b/node_modules/relay-compiler-language-typescript/lib/formatGeneratedModule.js
 index 22c9e4b..913c6fe 100644
 --- a/node_modules/relay-compiler-language-typescript/lib/formatGeneratedModule.js
@@ -71,3 +109,39 @@ index 22c9e4b..913c6fe 100644
      };
  };
  exports.formatterFactory = formatterFactory;
+diff --git a/node_modules/relay-compiler-language-typescript/lib/ts-compat.js b/node_modules/relay-compiler-language-typescript/lib/ts-compat.js
+new file mode 100644
+index 0000000..4418284
+--- /dev/null
++++ b/node_modules/relay-compiler-language-typescript/lib/ts-compat.js
+@@ -0,0 +1,30 @@
++"use strict";
++// TypeScript 5 only provides the node factory functions on "ts.factory".
++const ts = require("typescript");
++const { factory } = ts;
++
++module.exports = Object.assign(Object.create(ts), {
++  createAsExpression: factory.createAsExpression,
++  createIdentifier: factory.createIdentifier,
++  createImportClause: (name, namedBindings) =>
++    factory.createImportClause(false, name, namedBindings),
++  createImportDeclaration: (_decorators, modifiers, clause, specifier) =>
++    factory.createImportDeclaration(modifiers, clause, specifier),
++  createImportSpecifier: (propertyName, name) =>
++    factory.createImportSpecifier(false, propertyName, name),
++  createKeywordTypeNode: factory.createKeywordTypeNode,
++  createLiteral: factory.createStringLiteral,
++  createLiteralTypeNode: factory.createLiteralTypeNode,
++  createNamedImports: factory.createNamedImports,
++  createPropertySignature: (modifiers, name, questionToken, type) =>
++    factory.createPropertySignature(modifiers, name, questionToken, type),
++  createSpread: factory.createSpreadElement,
++  createStringLiteral: factory.createStringLiteral,
++  createToken: factory.createToken,
++  createTypeAliasDeclaration: (_decorators, modifiers, name, params, type) =>
++    factory.createTypeAliasDeclaration(modifiers, name, params, type),
++  createTypeLiteralNode: factory.createTypeLiteralNode,
++  createTypeReferenceNode: factory.createTypeReferenceNode,
++  createUnionTypeNode: factory.createUnionTypeNode,
++  updateSourceFileNode: factory.updateSourceFile,
++});
