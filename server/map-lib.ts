@@ -6,6 +6,7 @@ import * as fs from "fs-extra";
 import type { MapEntity, MapGridEntity, Maps } from "./maps";
 import * as auth from "./auth";
 import type { MapArea, PlayerViews } from "./player-view";
+import type { TokenStatusUpdates } from "./token-status";
 import type { Settings } from "./settings";
 import { invalidateResourcesRT } from "./live-query-store";
 
@@ -26,7 +27,7 @@ export const updateManyMapToken = (params: {
     isMovableByPlayers: boolean | undefined;
     tokenImageId: string | null | undefined;
     rotation: number | undefined;
-  };
+  } & TokenStatusUpdates;
 }) =>
   pipe(
     auth.requireAdmin(),
@@ -39,6 +40,11 @@ export const updateManyMapToken = (params: {
           isMovableByPlayers: params.props.isMovableByPlayers,
           tokenImageId: params.props.tokenImageId,
           rotation: params.props.rotation,
+          currentHitPoints: params.props.currentHitPoints,
+          maximumHitPoints: params.props.maximumHitPoints,
+          hitPointsChange: params.props.hitPointsChange,
+          addConditionIds: params.props.addConditionIds,
+          removeConditionIds: params.props.removeConditionIds,
         })
     ),
     RT.chainW(() => invalidateResourcesRT([`Map:${params.mapId}`])),
@@ -73,6 +79,9 @@ export const addManyMapToken = (params: {
     isVisibleForPlayers?: boolean | null;
     isMovableByPlayers?: boolean | null;
     tokenImageId?: null | string;
+    currentHitPoints?: number | null;
+    maximumHitPoints?: number | null;
+    conditionIds?: Array<string> | null;
   }>;
 }) =>
   pipe(

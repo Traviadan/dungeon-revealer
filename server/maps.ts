@@ -2,6 +2,8 @@ import path from "path";
 import fs from "fs-extra";
 import junk from "junk";
 import { randomUUID } from "crypto";
+import { updateTokenStatus } from "./token-status";
+import type { TokenStatusUpdates } from "./token-status";
 
 const isDirectory = (source: string) => fs.lstatSync(source).isDirectory();
 
@@ -39,6 +41,13 @@ const prepareToken = (token: { [key: string]: unknown }) => {
   if ("tokenImageId" in token === false) {
     token.tokenImageId = null;
   }
+  if (token.maximumHitPoints === undefined) {
+    token.maximumHitPoints = null;
+    token.currentHitPoints = null;
+  }
+  if (token.conditionIds === undefined) {
+    token.conditionIds = [];
+  }
 
   return token;
 };
@@ -67,6 +76,9 @@ export type MapTokenEntity = {
     id: string;
   };
   tokenImageId: string | null;
+  currentHitPoints: number | null;
+  maximumHitPoints: number | null;
+  conditionIds: Array<string>;
 };
 
 const prepareGrid = (
@@ -371,6 +383,9 @@ export class Maps {
       type?: "entity" | null;
       tokenImageId?: null | string;
       rotation?: number | null;
+      currentHitPoints?: number | null;
+      maximumHitPoints?: number | null;
+      conditionIds?: Array<string> | null;
     }>
   ) {
     return await this._processTask<{ tokens: Array<any> }>(
@@ -396,7 +411,15 @@ export class Maps {
             type: props.type ?? "entity",
             tokenImageId: props.tokenImageId ?? null,
             rotation: props.rotation ?? 0,
+            currentHitPoints: null,
+            maximumHitPoints: null,
+            conditionIds: [],
           };
+          updateTokenStatus(token, {
+            currentHitPoints: props.currentHitPoints,
+            maximumHitPoints: props.maximumHitPoints,
+            addConditionIds: props.conditionIds,
+          });
 
           newTokens.push(token);
         }
@@ -540,7 +563,7 @@ export class Maps {
       isMovableByPlayers: boolean | undefined;
       tokenImageId: string | null | undefined;
       rotation: number | undefined;
-    }
+    } & TokenStatusUpdates
   ) {
     return await this._processTask(`map:${mapId}`, async () => {
       const map = this.get(mapId);
@@ -576,6 +599,7 @@ export class Maps {
         if (props.rotation !== undefined) {
           token.rotation = props.rotation;
         }
+        updateTokenStatus(token, props);
       }
 
       await this._updateMapSettings(map, {

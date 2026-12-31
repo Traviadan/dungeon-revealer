@@ -141,6 +141,11 @@ type Query {
   ): TokenImageConnection
 
   """
+  All conditions that can be assigned to a token.
+  """
+  tokenConditions: [TokenCondition!]!
+
+  """
   A connection of all available maps within the library
   """
   maps(
@@ -266,6 +271,19 @@ type TokenImage implements Node {
 }
 
 """
+A condition (e.g. 'Poisoned') that can be assigned to the tokens of all maps.
+"""
+type TokenCondition {
+  id: ID!
+  name: String!
+
+  """
+  A hexadecimal color, e.g. '#ff0000'.
+  """
+  color: String!
+}
+
+"""
 A connection of maps.
 """
 type MapsConnection {
@@ -340,6 +358,22 @@ type MapToken {
   isLocked: Boolean!
   tokenImage: TokenImage
   referenceId: ID
+
+  """
+  Only available for the DM.
+  """
+  currentHitPoints: Int
+
+  """
+  Only available for the DM.
+  """
+  maximumHitPoints: Int
+
+  """
+  Remaining share of the hit points between 0 and 1. Null if the token has no hit points.
+  """
+  healthRatio: Float
+  conditions: [TokenCondition!]!
 }
 
 type Mutation {
@@ -359,6 +393,13 @@ type Mutation {
     input: RequestTokenImageUploadInput!
   ): RequestImageTokenUploadResult!
   tokenImageCreate(input: TokenImageCreateInput!): TokenImageCreateResult!
+  tokenConditionCreate(input: TokenConditionCreateInput!): Boolean
+  tokenConditionUpdate(input: TokenConditionUpdateInput!): Boolean
+
+  """
+  Delete a condition and remove it from all tokens.
+  """
+  tokenConditionDelete(input: TokenConditionDeleteInput!): Boolean
   mapTokenUpdateMany(input: MapTokenUpdateManyInput!): Boolean
   mapTokenRemoveMany(input: MapTokenRemoveManyInput!): Boolean
 
@@ -552,6 +593,21 @@ input TokenImageCreateInput {
   sourceSha256: String
 }
 
+input TokenConditionCreateInput {
+  name: String!
+  color: String!
+}
+
+input TokenConditionUpdateInput {
+  id: ID!
+  name: String!
+  color: String!
+}
+
+input TokenConditionDeleteInput {
+  id: ID!
+}
+
 input MapTokenUpdateManyInput {
   """
   The id of the map the token belong to.
@@ -597,6 +653,31 @@ input MapTokenUpdateManyPropertiesInput {
   Rotation to be updated. Will not be updated if null is provided.
   """
   rotation: Float
+
+  """
+  Maximum hit points to be updated. The hit points are removed if null is provided.
+  """
+  maximumHitPoints: Int
+
+  """
+  Current hit points to be updated. Will not be updated if null is provided.
+  """
+  currentHitPoints: Int
+
+  """
+  Change of the current hit points. Negative for damage and positive for healing.
+  """
+  hitPointsChange: Int
+
+  """
+  The ids of the conditions that should be added.
+  """
+  addConditionIds: [ID!]
+
+  """
+  The ids of the conditions that should be removed.
+  """
+  removeConditionIds: [ID!]
 }
 
 input MapTokenRemoveManyInput {
@@ -627,6 +708,9 @@ input MapTokenAddManyTokenInput {
   isMovableByPlayers: Boolean
   isLocked: Boolean
   tokenImageId: ID
+  currentHitPoints: Int
+  maximumHitPoints: Int
+  conditionIds: [ID!]
 }
 
 type MapImageRequestUploadResult {

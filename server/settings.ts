@@ -1,12 +1,15 @@
 import * as path from "path";
 import * as fs from "fs-extra";
+import type { TokenCondition } from "./token-condition-lib";
 
 type SettingsEntity = {
   currentMapId: string | null;
+  tokenConditions: Array<TokenCondition>;
 };
 
 const defaultSettings: Readonly<SettingsEntity> = {
   currentMapId: null,
+  tokenConditions: [],
 };
 
 export class Settings {
@@ -28,7 +31,7 @@ export class Settings {
     this.settings = Object.assign({}, defaultSettings, settings);
   }
 
-  get(name: keyof SettingsEntity) {
+  get<TKey extends keyof SettingsEntity>(name: TKey): SettingsEntity[TKey] {
     return this.settings[name];
   }
 

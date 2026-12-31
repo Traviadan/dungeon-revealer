@@ -463,6 +463,150 @@ describe("maps", () => {
   });
 });
 
+describe("token status", () => {
+  const updateTokens = (
+    client: Client,
+    mapId: string,
+    tokenIds: Array<string>,
+    properties: unknown
+  ) =>
+    client.execute(
+      `mutation ($input: MapTokenUpdateManyInput!) { mapTokenUpdateMany(input: $input) }`,
+      { input: { mapId, tokenIds, properties } }
+    );
+
+  const getTokens = async (client: Client) =>
+    (
+      await client.execute(`{
+        activeMap {
+          tokens {
+            label currentHitPoints maximumHitPoints healthRatio
+            conditions { id name color }
+          }
+        }
+      }`)
+    ).data.activeMap.tokens;
+
+  const createCondition = (client: Client, name: string, color = "#ff0000") =>
+    client.execute(
+      `mutation ($input: TokenConditionCreateInput!) { tokenConditionCreate(input: $input) }`,
+      { input: { name, color } }
+    );
+
+  const getConditions = async (client: Client) =>
+    (await client.execute(`{ tokenConditions { id name color } }`)).data
+      .tokenConditions;
+
+  test("players only receive the health ratio", async () => {
+    const dm = await authenticate(DM, "admin");
+    const pc = await authenticate(PC, "user");
+    const { mapId, hero, hidden } = await createActiveMapWithTokens(dm);
+
+    await updateTokens(dm, mapId, [hero.id, hidden.id], {
+      maximumHitPoints: 40,
+    });
+    await updateTokens(dm, mapId, [hero.id], { hitPointsChange: -10 });
+
+    expect(await getTokens(dm)).toMatchObject([
+      { label: "Hidden", currentHitPoints: 40, healthRatio: 1 },
+      {
+        label: "Hero",
+        currentHitPoints: 30,
+        maximumHitPoints: 40,
+        healthRatio: 0.75,
+      },
+    ]);
+    expect(await getTokens(pc)).toEqual([
+      {
+        label: "Hero",
+        currentHitPoints: null,
+        maximumHitPoints: null,
+        healthRatio: 0.75,
+        conditions: [],
+      },
+    ]);
+    const { text } = await request("GET", "/api/active-map", { password: PC });
+    expect(text).toContain("Hero");
+    expect(text).not.toContain("HitPoints");
+
+    const denied = await updateTokens(pc, mapId, [hero.id], {
+      hitPointsChange: 10,
+    });
+    expect(denied.errors).toHaveLength(1);
+    expect((await getTokens(dm))[1].currentHitPoints).toEqual(30);
+  });
+
+  test("conditions can be managed by the dm", async () => {
+    const dm = await authenticate(DM, "admin");
+    const pc = await authenticate(PC, "user");
+    const { mapId, hero } = await createActiveMapWithTokens(dm);
+
+    await createCondition(dm, " Vergiftet ");
+    await createCondition(dm, "Liegend", "#00ff00");
+    for (const result of [
+      await createCondition(pc, "Nope"),
+      await createCondition(dm, "  "),
+      await createCondition(dm, "Nope", "red"),
+    ]) {
+      expect(result.errors).toHaveLength(1);
+    }
+
+    const [poisoned, prone] = await getConditions(dm);
+    expect(poisoned).toMatchObject({ name: "Vergiftet", color: "#ff0000" });
+    expect(await getConditions(pc)).toEqual([poisoned, prone]);
+
+    await updateTokens(dm, mapId, [hero.id], {
+      addConditionIds: [prone.id, poisoned.id],
+    });
+    expect((await getTokens(pc))[0].conditions).toEqual([poisoned, prone]);
+
+    await dm.execute(
+      `mutation ($input: TokenConditionUpdateInput!) { tokenConditionUpdate(input: $input) }`,
+      { input: { ...poisoned, name: "Giftig" } }
+    );
+    await dm.execute(
+      `mutation ($input: TokenConditionDeleteInput!) { tokenConditionDelete(input: $input) }`,
+      { input: { id: prone.id } }
+    );
+    expect((await getTokens(pc))[0].conditions).toEqual([
+      { ...poisoned, name: "Giftig" },
+    ]);
+  });
+
+  test("is included when copying a token", async () => {
+    const dm = await authenticate(DM, "admin");
+    const { mapId } = await createActiveMapWithTokens(dm);
+    await createCondition(dm, "Vergiftet");
+    const [condition] = await getConditions(dm);
+    await dm.execute(
+      `mutation ($input: MapTokenAddManyInput!) { mapTokenAddMany(input: $input) }`,
+      {
+        input: {
+          mapId,
+          tokens: [
+            {
+              x: 1,
+              y: 1,
+              color: "red",
+              label: "Copy",
+              currentHitPoints: 5,
+              maximumHitPoints: 10,
+              conditionIds: [condition.id],
+            },
+          ],
+        },
+      }
+    );
+    expect((await getTokens(dm))[2]).toEqual({
+      label: "Copy",
+      currentHitPoints: 5,
+      maximumHitPoints: 10,
+      healthRatio: 0.5,
+      conditions: [condition],
+    });
+  });
+});
+
 describe("player view", () => {
   const setPlayerView = (client: Client, mapId: string, area: unknown) =>
     client.execute(

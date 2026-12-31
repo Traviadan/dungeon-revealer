@@ -13,6 +13,9 @@ import { applyDecoder } from "../../apply-decoder";
 import { decodeImageId, GraphQLTokenImageType } from "./token-image";
 import { getTokenImageById } from "../../token-image-lib";
 import type { MapArea, MapPlayerView } from "../../player-view";
+import { getTokenConditions } from "../../token-condition-lib";
+import { getHealthRatio } from "../../token-status";
+import { GraphQLTokenConditionType } from "./token-condition";
 import { randomUUID } from "crypto";
 
 const sequenceRT = sequenceT(RT.readerTask);
@@ -53,6 +56,29 @@ const GraphQLMapTokenUpdateManyPropertiesInput = t.inputObjectType({
       type: t.Float,
       description:
         "Rotation to be updated. Will not be updated if null is provided.",
+    },
+    maximumHitPoints: {
+      type: t.Int,
+      description:
+        "Maximum hit points to be updated. The hit points are removed if null is provided.",
+    },
+    currentHitPoints: {
+      type: t.Int,
+      description:
+        "Current hit points to be updated. Will not be updated if null is provided.",
+    },
+    hitPointsChange: {
+      type: t.Int,
+      description:
+        "Change of the current hit points. Negative for damage and positive for healing.",
+    },
+    addConditionIds: {
+      type: t.ListInput(t.NonNullInput(t.ID)),
+      description: "The ids of the conditions that should be added.",
+    },
+    removeConditionIds: {
+      type: t.ListInput(t.NonNullInput(t.ID)),
+      description: "The ids of the conditions that should be removed.",
     },
   }),
 });
@@ -103,6 +129,9 @@ const GraphQLMapTokenAddManyTokenInput = t.inputObjectType({
     isMovableByPlayers: t.arg(t.Boolean),
     isLocked: t.arg(t.Boolean),
     tokenImageId: t.arg(t.ID),
+    currentHitPoints: t.arg(t.Int),
+    maximumHitPoints: t.arg(t.Int),
+    conditionIds: t.arg(t.ListInput(t.NonNullInput(t.ID))),
   }),
 });
 
@@ -328,6 +357,11 @@ export const mutationFields = [
               input.properties.isMovableByPlayers ?? undefined,
             tokenImageId: input.properties.tokenImageId,
             rotation: input.properties.rotation ?? undefined,
+            maximumHitPoints: input.properties.maximumHitPoints,
+            currentHitPoints: input.properties.currentHitPoints,
+            hitPointsChange: input.properties.hitPointsChange,
+            addConditionIds: input.properties.addConditionIds,
+            removeConditionIds: input.properties.removeConditionIds,
           },
         }),
         context
@@ -547,6 +581,35 @@ const GraphQLMapTokenType = t.objectType<MapTokenEntity>({
       name: "referenceId",
       type: t.ID,
       resolve: (source) => source.reference?.id ?? null,
+    }),
+    t.field({
+      name: "currentHitPoints",
+      description: "Only available for the DM.",
+      type: t.Int,
+      resolve: (source, _, context) =>
+        context.session.role === "admin" ? source.currentHitPoints : null,
+    }),
+    t.field({
+      name: "maximumHitPoints",
+      description: "Only available for the DM.",
+      type: t.Int,
+      resolve: (source, _, context) =>
+        context.session.role === "admin" ? source.maximumHitPoints : null,
+    }),
+    t.field({
+      name: "healthRatio",
+      description:
+        "Remaining share of the hit points between 0 and 1. Null if the token has no hit points.",
+      type: t.Float,
+      resolve: (source) => getHealthRatio(source),
+    }),
+    t.field({
+      name: "conditions",
+      type: t.NonNull(t.List(t.NonNull(GraphQLTokenConditionType))),
+      resolve: async (source, _, context) =>
+        (await RT.run(getTokenConditions(), context)).filter((condition) =>
+          source.conditionIds.includes(condition.id)
+        ),
     }),
   ],
 });
