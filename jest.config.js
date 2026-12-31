@@ -14,7 +14,8 @@ module.exports = {
   roots: ["<rootDir>/src", "<rootDir>/server"],
   transform: {
     "^.+\\.tsx?$": "babel-jest",
-    [`/node_modules/(${esModules})/.+\\.js$`]: "babel-jest",
+    // Jest does not convert the path separators of these patterns for Windows.
+    [`[/\\\\]node_modules[/\\\\](${esModules})[/\\\\].+\\.js$`]: "babel-jest",
   },
   transformIgnorePatterns: [
     `/node_modules/(?!(.+/node_modules/)?(${esModules})/)`,
