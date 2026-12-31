@@ -6,6 +6,7 @@ import type { PubSub } from "@graphql-yoga/subscription";
 import type { TokenImageUploadRegister } from "../token-image-lib";
 import type { MapImageUploadRegister, MapPubSubConfig } from "../map-lib";
 import type { NotesPubSubConfig } from "../notes-lib";
+import type { PlayerViewPubSubConfig, PlayerViews } from "../player-view";
 
 import type { SocketSessionRecord } from "../socket-session-store";
 import type { Database } from "sqlite";
@@ -18,6 +19,7 @@ import type { AccessControl } from "../access-control";
 export type PubSubConfig = MapPubSubConfig &
   UserPubSubConfig &
   NotesPubSubConfig &
+  PlayerViewPubSubConfig &
   ChatPubSubConfig;
 
 export type GraphQLContextType = {
@@ -35,6 +37,7 @@ export type GraphQLContextType = {
   mapImageUploadRegister: MapImageUploadRegister;
   fileStoragePath: string;
   maps: Maps;
+  playerViews: PlayerViews;
   settings: Settings;
   accessControl: AccessControl;
 };

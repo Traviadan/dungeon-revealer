@@ -463,6 +463,68 @@ describe("maps", () => {
   });
 });
 
+describe("player view", () => {
+  const setPlayerView = (client: Client, mapId: string, area: unknown) =>
+    client.execute(
+      `mutation ($input: MapSetPlayerViewInput!) { mapSetPlayerView(input: $input) }`,
+      { input: { mapId, area } }
+    );
+
+  const subscribe = (socket: Socket, mapId: string) => {
+    const iterator = createSocketIOGraphQLClient<any>(socket)
+      .execute({
+        operation: `subscription ($mapId: ID!) {
+          mapPlayerView(mapId: $mapId) { area { x y width height } }
+        }`,
+        variables: { mapId },
+      })
+      [Symbol.asyncIterator]();
+    return async () => (await iterator.next()).value.data.mapPlayerView.area;
+  };
+
+  const area = { x: 10, y: -20.5, width: 300, height: 200 };
+
+  test("is sent to the players", async () => {
+    const dm = await authenticate(DM, "admin");
+    const mapId = await createMap(dm);
+    const next = subscribe((await authenticate(PC, "user")).socket, mapId);
+
+    expect(await next()).toEqual(null);
+    await setPlayerView(dm, mapId, area);
+    expect(await next()).toEqual(area);
+
+    // e.g. after reloading the page
+    const other = subscribe((await authenticate(PC, "user")).socket, mapId);
+    expect(await other()).toEqual(area);
+
+    await setPlayerView(dm, mapId, null);
+    expect(await next()).toEqual(null);
+    expect(await other()).toEqual(null);
+  });
+
+  test("is specific to a map", async () => {
+    const dm = await authenticate(DM, "admin");
+    const mapId = await createMap(dm);
+    const otherMapId = await createMap(dm, "Other");
+    await setPlayerView(dm, mapId, area);
+    expect(await subscribe(dm.socket, otherMapId)()).toEqual(null);
+  });
+
+  test("can only be changed by the dm and must be valid", async () => {
+    const dm = await authenticate(DM, "admin");
+    const pc = await authenticate(PC, "user");
+    const mapId = await createMap(dm);
+
+    const results = [
+      await setPlayerView(pc, mapId, area),
+      await setPlayerView(dm, "unknown", area),
+      await setPlayerView(dm, mapId, { ...area, width: 0 }),
+    ];
+    results.forEach((result) => expect(result.errors).toHaveLength(1));
+    expect(await subscribe(pc.socket, mapId)()).toEqual(null);
+  });
+});
+
 describe("file uploads via url", () => {
   const sha256 = "cd".repeat(32);
   const url = `/files/token-image/${sha256}`;

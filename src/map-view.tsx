@@ -50,6 +50,11 @@ import { mapView_MapPingRenderer_MapFragment$key } from "./__generated__/mapView
 import { mapView_MapPingSubscription } from "./__generated__/mapView_MapPingSubscription.graphql";
 import { UpdateTokenContext } from "./update-token-context";
 import { IsDungeonMasterContext } from "./is-dungeon-master-context";
+import {
+  getMapStateForArea,
+  getVisibleMapArea,
+  MapArea,
+} from "./utilities/visible-map-area";
 
 type Vector2D = [number, number];
 
@@ -1314,12 +1319,18 @@ const MapRenderer = (props: {
   );
 };
 
+export type PlayerView = {
+  /* null stands for the whole map */
+  area: MapArea | null;
+};
+
 export type MapControlInterface = {
   controls: {
     center: () => void;
     zoomIn: () => void;
     zoomOut: () => void;
   };
+  getVisibleArea: () => MapArea;
   getContext: () => SharedMapToolState;
 };
 
@@ -1336,6 +1347,7 @@ const MapViewRenderer = (props: {
   controlRef?: React.MutableRefObject<MapControlInterface | null>;
   activeTool: MapTool | null;
   fogOpacity: number;
+  playerView?: PlayerView | null;
 }): React.ReactElement => {
   const map = useFragment(MapViewRendererFragment, props.map);
   const three = useThree();
@@ -1422,6 +1434,39 @@ const MapViewRenderer = (props: {
       viewport.height * 0.95
     );
   }, [props.mapImage, viewport]);
+
+  const sizes = React.useMemo(
+    () => ({
+      image: {
+        width: props.mapImage.naturalWidth,
+        height: props.mapImage.naturalHeight,
+      },
+      map: dimensions,
+      viewport,
+    }),
+    [props.mapImage, dimensions, viewport]
+  );
+
+  const appliedPlayerView = React.useRef<PlayerView | null>(null);
+  React.useEffect(() => {
+    const playerView = props.playerView;
+    if (!playerView) {
+      return;
+    }
+    const isUpdate = appliedPlayerView.current !== playerView;
+    const isFirst = appliedPlayerView.current === null;
+    appliedPlayerView.current = playerView;
+
+    if (playerView.area) {
+      set({
+        ...getMapStateForArea(playerView.area, sizes),
+        // only move visibly if the map has already been shown
+        immediate: isFirst || !isUpdate,
+      });
+    } else if (isUpdate) {
+      set({ scale: [1, 1, 1], position: [0, 0, 0], immediate: isFirst });
+    }
+  }, [props.playerView, sizes, set]);
 
   const isDragAllowed = React.useRef(true);
 
@@ -1561,6 +1606,11 @@ const MapViewRenderer = (props: {
             });
           },
         },
+        getVisibleArea: () =>
+          getVisibleMapArea(
+            { scale: spring.scale.get(), position: spring.position.get() },
+            sizes
+          ),
         getContext: () => toolContext,
       };
     }
@@ -1673,6 +1723,8 @@ export const MapView = (props: {
   /* List of contexts that need to be proxied into R3F */
   sharedContexts: Array<React.Context<any>>;
   fogOpacity: number;
+  /* The map moves to this area every time a new object is provided */
+  playerView?: PlayerView | null;
 }): React.ReactElement | null => {
   const ContextBridge = useContextBridge(...props.sharedContexts);
 
@@ -1787,6 +1839,7 @@ export const MapView = (props: {
             fogImage={fogImage}
             controlRef={props.controlRef}
             fogOpacity={props.fogOpacity}
+            playerView={props.playerView}
           />
         </ContextBridge>
       </Canvas>

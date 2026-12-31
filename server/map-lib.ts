@@ -5,6 +5,7 @@ import * as path from "path";
 import * as fs from "fs-extra";
 import type { MapEntity, MapGridEntity, Maps } from "./maps";
 import * as auth from "./auth";
+import type { MapArea, PlayerViews } from "./player-view";
 import type { Settings } from "./settings";
 import { invalidateResourcesRT } from "./live-query-store";
 
@@ -319,6 +320,36 @@ export const setActiveMap = (params: { activeMapId: string }) =>
         deps.settings.set("currentMapId", params.activeMapId)
     ),
     RT.map(() => true)
+  );
+
+type PlayerViewsDependency = {
+  playerViews: PlayerViews;
+};
+
+export const mapSetPlayerView = (params: {
+  mapId: string;
+  area: MapArea | null;
+}) =>
+  pipe(
+    auth.requireAdmin(),
+    RT.chainW(() => RT.ask<PlayerViewsDependency & MapsDependency>()),
+    RT.chain((deps) => () => async () => {
+      if (deps.maps.get(params.mapId) === null) {
+        throw new Error(`Map with id "${params.mapId}" not found.`);
+      }
+      if (params.area && !(params.area.width > 0 && params.area.height > 0)) {
+        throw new Error("The area must have a positive width and height.");
+      }
+      deps.playerViews.set(params.mapId, params.area);
+      return null;
+    })
+  );
+
+export const subscribeToMapPlayerView = (params: { mapId: string }) =>
+  pipe(
+    auth.requireAuth(),
+    RT.chainW(() => RT.ask<PlayerViewsDependency>()),
+    RT.map((deps) => deps.playerViews.subscribe(params.mapId))
   );
 
 export type MapPing = {

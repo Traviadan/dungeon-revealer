@@ -735,6 +735,24 @@ export const Send = createIcon({
     boxSize: "30px",
   },
 });
+export const Tv = createIcon({
+  displayName: "Tv",
+  viewBox: "0 0 24 24",
+  path: (
+    <>
+      <rect x={2} y={7} width={20} height={15} rx={2} ry={2} />
+      <path d="M17 2l-5 5-5-5" />
+    </>
+  ),
+  defaultProps: {
+    fill: "none",
+    stroke: "currentColor",
+    strokeWidth: 2,
+    strokeLinecap: "round",
+    strokeLinejoin: "round",
+    boxSize: "30px",
+  },
+});
 export const Map = createIcon({
   displayName: "Map",
   viewBox: "0 0 24 24",

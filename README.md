@@ -107,6 +107,12 @@ To clear areas of the map, click and draw on the map. You can switch the brush m
 
 To switch to a different map, click "Map Library", and then select one of the maps you have already uploaded and click "Load". The "LIVE" indicator in the lower right indicates if the map currently on the dungeon master page is being presented on the player page. the "Stop Sharing" button will blank the player page in preparation for a new map to be loaded.
 
+You can control which part of the map the players see, for example if the map is shown on a TV:
+
+- "Show View" shows the players the part of the map that you currently see.
+- "Follow Me" lets their view follow all your movements until you click it again.
+- "Whole Map" shows them the whole map.
+
 You can add token with the "Token" tool. Click anywhere on the map to place it. The token can be changed by opening the context menu trough right-clicking on a single token. You can alter it's label, color and size.
 
 ##### Shortcuts
@@ -125,6 +131,8 @@ You can add token with the "Token" tool. Click anywhere on the map to place it. 
 #### Players
 
 Navigate to the server using a web browser and wait at the home page. (The connection information is displayed in command prompt for convenience.) When the dungeon master is ready, they will push a map to your webpage. You will see either a black screen or a partially covered image. You can zoom in/out and pan the map. On a long click you will place a "point of interest" on the map that will show as a red circle.
+
+To only show the map without any controls (e.g. on a TV), add `?map_only` to the address: `<YOUR_IPADDRESS>:<PORT>/?map_only`. This view can be opened in the same browser as the DM section.
 
 ## Contributing
 

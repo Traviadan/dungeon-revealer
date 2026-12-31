@@ -276,6 +276,20 @@ export const AuthenticatedAppShell: React.FC<{
       authenticate();
     }
 
+    const cleanup = () => {
+      socket.off("connect");
+      socket.off("reconnecting");
+      socket.off("reconnect");
+      socket.off("reconnect_failed");
+      socket.off("disconnect");
+    };
+
+    // The map only view has no chat and no sounds.
+    // It can be shown on a second screen while the DM section is open in the same browser.
+    if (isMapOnly) {
+      return cleanup;
+    }
+
     const tabId = String(
       parseInt(localStorage.getItem("app.tabId") || "0", 10) + 1
     );
@@ -295,13 +309,7 @@ export const AuthenticatedAppShell: React.FC<{
       }
     });
 
-    return () => {
-      socket.off("connect");
-      socket.off("reconnecting");
-      socket.off("reconnect");
-      socket.off("reconnect_failed");
-      socket.off("disconnect");
-    };
+    return cleanup;
   }, [socket, password]);
 
   if (connectionMode !== "authenticated") {
