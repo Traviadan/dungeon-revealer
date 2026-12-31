@@ -7,6 +7,7 @@ import * as Button from "../../button";
 import { Modal } from "../../modal";
 import { buildApiUrl } from "../../public-url";
 import { sendRequest, ISendRequestTask } from "../../http-request";
+import { useAccessToken } from "../../hooks/use-access-token";
 import { useGetIsMounted } from "../../hooks/use-get-is-mounted";
 import { useInvokeOnScrollEnd } from "../../hooks/use-invoke-on-scroll-end";
 
@@ -124,6 +125,7 @@ export const SelectLibraryImageModal: React.FC<{
 }> = ({ close, onSelect }) => {
   const [state, dispatch] = React.useReducer(stateReducer, initialState);
   const getIsMounted = useGetIsMounted();
+  const accessToken = useAccessToken();
 
   const selectedFile = React.useMemo(() => {
     if (state.mode === "LOADING") return null;
@@ -133,7 +135,9 @@ export const SelectLibraryImageModal: React.FC<{
   useAsyncEffect(function* (onCancel, cast) {
     const task = sendRequest({
       method: "GET",
-      headers: {},
+      headers: {
+        Authorization: accessToken ? `Bearer ${accessToken}` : null,
+      },
       url: buildApiUrl("/images"),
     });
     onCancel(task.abort);
@@ -158,7 +162,9 @@ export const SelectLibraryImageModal: React.FC<{
 
     const task = sendRequest({
       method: "GET",
-      headers: {},
+      headers: {
+        Authorization: accessToken ? `Bearer ${accessToken}` : null,
+      },
       url: buildApiUrl(`/images?offset=${state.items.length}`),
     });
     fetchMoreTask.current = task;

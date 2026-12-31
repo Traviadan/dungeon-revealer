@@ -6,6 +6,18 @@ import { randomUUID } from "crypto";
 const isDirectory = (source: string) => fs.lstatSync(source).isDirectory();
 
 const prepareToken = (token: { [key: string]: unknown }) => {
+  // Earlier versions did not validate these values.
+  // An invalid number would make the whole map unusable.
+  for (const [name, fallback] of [
+    ["x", 0],
+    ["y", 0],
+    ["radius", 25],
+    ["rotation", 0],
+  ] as const) {
+    if (!Number.isFinite(token[name])) {
+      token[name] = fallback;
+    }
+  }
   if (typeof token.type !== "string") {
     token.type = "entity";
   }
@@ -20,9 +32,6 @@ const prepareToken = (token: { [key: string]: unknown }) => {
   }
   if (token.isMovableByPlayers === undefined) {
     token.isMovableByPlayers = true;
-  }
-  if (token.rotation === undefined) {
-    token.rotation = 0;
   }
   if (token.reference === undefined) {
     token.reference = null;

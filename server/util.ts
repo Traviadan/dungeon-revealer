@@ -57,6 +57,10 @@ export const createResourceTaskProcessor = () => {
 export const handleUnexpectedError =
   (response: express.Response) => (thrownThing: any) => {
     console.error(thrownThing);
+    if (response.headersSent) {
+      response.end();
+      return;
+    }
     response.status(500).send({
       data: null,
       error: {

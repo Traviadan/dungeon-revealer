@@ -2,12 +2,10 @@
 
 const express = require("express");
 const path = require("path");
-const fs = require("fs");
-const {
-  handleUnexpectedError,
-  getTmpFile,
-  parseFileExtension,
-} = require("../util");
+const { handleUnexpectedError, parseFileExtension } = require("../util");
+const { handleFileUpload } = require("../file-upload");
+const { getInvalidTokenProperties, toPlayerMap } = require("../token-updates");
+const { userFileHeaders } = require("../user-file-headers");
 
 const mapToken = (token) => {
   if (!token.reference) return token;
@@ -35,8 +33,16 @@ const mapMap = (map) => {
 module.exports = ({ roleMiddleware, maps, settings, emitter }) => {
   const router = express.Router();
 
+  /**
+   * Players must only have access to the map that is currently shared with them.
+   */
+  const getMapForRequest = (req) =>
+    req.role === "DM" || req.params.id === settings.get("currentMapId")
+      ? maps.get(req.params.id)
+      : null;
+
   router.get("/map/:id/map", roleMiddleware.pc, (req, res) => {
-    const map = maps.get(req.params.id);
+    const map = getMapForRequest(req);
     if (!map) {
       return res.status(404).json({
         data: null,
@@ -57,7 +63,9 @@ module.exports = ({ roleMiddleware, maps, settings, emitter }) => {
 
     const basePath = maps.getBasePath(map);
 
-    return res.sendFile(path.join(basePath, map.mapPath));
+    return res.sendFile(path.join(basePath, map.mapPath), {
+      headers: userFileHeaders,
+    });
   });
 
   router.get("/map/:id/fog", roleMiddleware.dm, (req, res) => {
@@ -83,7 +91,7 @@ module.exports = ({ roleMiddleware, maps, settings, emitter }) => {
   });
 
   router.get("/map/:id/fog-live", roleMiddleware.pc, (req, res) => {
-    const map = maps.get(req.params.id);
+    const map = getMapForRequest(req);
     if (!map) {
       return res.status(404).json({
         data: null,
@@ -105,93 +113,43 @@ module.exports = ({ roleMiddleware, maps, settings, emitter }) => {
     return res.sendFile(path.join(maps.getBasePath(map), map.fogLivePath));
   });
 
-  router.post("/map/:id/map", roleMiddleware.dm, (req, res) => {
-    const tmpFile = getTmpFile();
-    let writeStream = null;
-    let fileExtension = null;
+  router.post(
+    "/map/:id/map",
+    roleMiddleware.dm,
+    handleFileUpload(async (req, res, { filePath, fileName }) => {
+      const map = await maps.updateMapImage(req.params.id, {
+        filePath,
+        fileExtension: parseFileExtension(fileName),
+      });
+      res.status(200).json({ error: null, data: mapMap(map) });
+    })
+  );
 
-    req.pipe(req.busboy);
+  router.post(
+    "/map/:id/fog",
+    roleMiddleware.dm,
+    handleFileUpload(async (req, res, { filePath }) => {
+      const map = await maps.updateFogProgressImage(req.params.id, filePath);
+      emitter.emit("invalidate", `Map:${map.id}`);
+      res.status(200).json({
+        error: null,
+        data: mapMap(map),
+      });
+    })
+  );
 
-    req.busboy.once("file", (fieldname, file, info) => {
-      const filename = info.filename;
-      fileExtension = parseFileExtension(filename);
-      writeStream = fs.createWriteStream(tmpFile);
-      file.pipe(writeStream);
-    });
+  router.post(
+    "/map/:id/send",
+    roleMiddleware.dm,
+    handleFileUpload(async (req, res, { filePath }) => {
+      const map = await maps.updateFogLiveImage(req.params.id, filePath);
+      settings.set("currentMapId", map.id);
+      emitter.emit("invalidate", "Query.activeMap");
+      res.json({ error: null, data: mapMap(map) });
+    })
+  );
 
-    req.once("end", () => {
-      if (writeStream !== null) return;
-      res.status(422).json({ data: null, error: "No file was sent." });
-    });
-
-    req.busboy.once("close", () => {
-      maps
-        .updateMapImage(req.params.id, { filePath: tmpFile, fileExtension })
-        .then((map) => {
-          res.status(200).json({ error: null, data: mapMap(map) });
-        })
-        .catch(handleUnexpectedError(res));
-    });
-  });
-
-  router.post("/map/:id/fog", roleMiddleware.dm, (req, res) => {
-    const tmpFile = getTmpFile();
-    let writeStream = null;
-    req.pipe(req.busboy);
-
-    req.busboy.once("file", (fieldname, file) => {
-      writeStream = fs.createWriteStream(tmpFile);
-      file.pipe(writeStream);
-    });
-
-    req.once("end", () => {
-      if (writeStream !== null) return;
-      res.status(422).json({ data: null, error: "No file was sent." });
-    });
-
-    req.busboy.once("close", () => {
-      maps
-        .updateFogProgressImage(req.params.id, tmpFile)
-        .then((map) => {
-          emitter.emit("invalidate", `Map:${map.id}`);
-          res.status(200).json({
-            error: null,
-            data: mapMap(map),
-          });
-        })
-        .catch(handleUnexpectedError(res));
-    });
-  });
-
-  router.post("/map/:id/send", roleMiddleware.dm, (req, res) => {
-    const tmpFile = getTmpFile();
-    let writeStream = null;
-
-    req.pipe(req.busboy);
-
-    req.busboy.once("file", (_, file) => {
-      writeStream = fs.createWriteStream(tmpFile);
-      file.pipe(writeStream);
-    });
-
-    req.once("end", () => {
-      if (writeStream !== null) return;
-      res.status(422).json({ data: null, error: "No file was sent." });
-    });
-
-    req.busboy.once("close", () => {
-      maps
-        .updateFogLiveImage(req.params.id, tmpFile)
-        .then((map) => {
-          settings.set("currentMapId", map.id);
-          emitter.emit("invalidate", "Query.activeMap");
-          res.json({ error: null, data: mapMap(map) });
-        })
-        .catch(handleUnexpectedError(res));
-    });
-  });
-
-  router.get("/map", roleMiddleware.pc, (req, res) => {
+  router.get("/map", roleMiddleware.dm, (req, res) => {
     res.json({
       error: null,
       data: {
@@ -264,8 +222,7 @@ module.exports = ({ roleMiddleware, maps, settings, emitter }) => {
   });
 
   router.patch("/map/:id/token/:tokenId", roleMiddleware.pc, (req, res) => {
-    const map = maps.get(req.params.id);
-    const token = map.tokens?.find((token) => token.id === req.params.tokenId);
+    const map = getMapForRequest(req);
 
     if (!map) {
       return res.status(404).json({
@@ -276,6 +233,8 @@ module.exports = ({ roleMiddleware, maps, settings, emitter }) => {
         },
       });
     }
+
+    const token = map.tokens.find((token) => token.id === req.params.tokenId);
 
     if (!token || (req.role === "PC" && token.isVisibleForPlayers === false)) {
       return res.status(404).json({
@@ -316,13 +275,24 @@ module.exports = ({ roleMiddleware, maps, settings, emitter }) => {
       };
     }
 
+    const invalidProperties = getInvalidTokenProperties(updates);
+    if (invalidProperties.length > 0) {
+      return res.status(400).json({
+        data: null,
+        error: {
+          message: `Invalid value for ${invalidProperties.join(", ")}.`,
+          code: "ERR_INVALID_TOKEN_PROPERTIES",
+        },
+      });
+    }
+
     maps
       .updateToken(map.id, req.params.tokenId, updates)
       .then(({ map }) => {
         res.json({
           error: null,
           data: {
-            map: mapMap(map),
+            map: mapMap(req.role === "DM" ? map : toPlayerMap(map)),
           },
         });
         emitter.emit("invalidate", `Map:${map.id}`);

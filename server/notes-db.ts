@@ -308,13 +308,20 @@ export const decodeNoteSearchMatchList: (
   )
 );
 
+/**
+ * Quote user input so it can not be interpreted as FTS5 query syntax.
+ */
+const toFtsString = (input: string) =>
+  `"${input.replace(/\0/g, "").replace(/"/g, '""')}"`;
+
 export const searchNotes =
   (
     query: string,
     onlyPublic: boolean
   ): RTE.ReaderTaskEither<Dependencies, DecodeError, NoteSearchMatchListType> =>
-  ({ db }) =>
-    pipe(
+  ({ db }) => {
+    const ftsQuery = toFtsString(query);
+    return pipe(
       TE.tryCatch(
         () =>
           db.all(
@@ -326,18 +333,18 @@ export const searchNotes =
           FROM "notes_search"
           WHERE
             "notes_search" MATCH $query
+            ${onlyPublic ? `AND "access" = 'public'` : ""}
           ORDER BY
             bm25("notes_search", 1.0, 100.0, 0.0) ASC
           LIMIT 10
           ;
         `,
             {
-              $query: `(title:"${query}" OR (title:"${query}"* OR content:"${query}"*))${
-                onlyPublic ? ` AND access:"public"` : ""
-              }`,
+              $query: `title:${ftsQuery} OR title:${ftsQuery}* OR content:${ftsQuery}*`,
             }
           ),
         E.toError
       ),
       TE.chainW(flow(decodeNoteSearchMatchList, TE.fromEither))
     );
+  };

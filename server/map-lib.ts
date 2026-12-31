@@ -128,6 +128,7 @@ export const getPaginatedMaps = (params: {
 type MapImageUploadRegisterRecord = {
   id: string;
   fileExtension: string;
+  isUploaded: boolean;
 };
 
 export type MapImageUploadRegister = Map<string, MapImageUploadRegisterRecord>;
@@ -154,20 +155,15 @@ export const createMapImageUploadUrl = (params: {
     auth.requireAdmin(),
     RT.chainW(() => RT.ask<MapImageUploadRegisterDependency>()),
     RT.chain((deps) => () => async () => {
-      let record = deps.mapImageUploadRegister.get(params.sha256);
-
       const uuid = randomUUID();
 
       const key = `${params.sha256}_${uuid}`;
 
-      if (!record) {
-        record = {
-          id: key,
-          fileExtension: params.extension,
-        };
-      }
-
-      deps.mapImageUploadRegister.set(key, record);
+      deps.mapImageUploadRegister.set(key, {
+        id: key,
+        fileExtension: params.extension,
+        isUploaded: false,
+      });
 
       return {
         uploadUrl: `${deps.publicUrl}/files/map-image/${key}.${params.extension}`,
