@@ -4,42 +4,41 @@ on:
   push:
     branches: [master]
 
+permissions: {}
+
 jobs:
-  job:
-    # requires secrets of the original repository
-    if: github.repository == 'dungeon-revealer/dungeon-revealer'
+  notify:
     runs-on: ubuntu-latest
+    env:
+      # URL of the webhook of the Discord channel
+      DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
     steps:
-      - name: Checkout
-        uses: actions/checkout@v6
-
-      - name: "Set environment for discord"
+      - name: Post commits to Discord
         run: |
-          # Template json to send as an embed
-          # jq replaces $var with `jq --arg var <value> "$TEMPLATE"`
-          TEMPLATE='[{"title": $title, "url": $url, "color": $color, "description": $desc}]'
-
-          # Grab the list of commits from event.json
-          COMMITS=$(cat $GITHUB_EVENT_PATH | jq -c '.commits')
-
-          # Iterate through each commit and create the formatted string:
-          # [`<commit_sha_short>`](<commit_url>) <commit_message>\n <other_commits>
-          DESC=''
-          for row in $(echo "${COMMITS}" | jq -r '.[] | @base64'); do
-              _jq() {
-               echo ${row} | base64 --decode | jq -r ${1}
-              }
-             DESC=$DESC$(printf "[%s](%s) %s" $'`'"$(_jq '.id' | cut -c -7)"$'`' "$(_jq '.url')" "$(_jq '.message')")$'\n'
-          done
-
-          # Check if description is longer than the character limit
-          if [ ${#DESC} -gt 2048 ]; then
-            DESC=$(echo $DESC | cut -c -2045)"..."
+          if [ -z "$DISCORD_WEBHOOK" ]; then
+            echo "::warning::The secret DISCORD_WEBHOOK is not set, nothing was posted."
+            exit 0
           fi
-          echo "$DESC"
-          echo "DISCORD_EMBEDS=$(jq -nc --arg title "[${{ github.event.repository.name }}:${GITHUB_REF##*/}] new commit" --arg url "${{ github.event.compare }}" --arg color "13260" --arg desc "$DESC" "$TEMPLATE")" >> $GITHUB_ENV
 
-      - name: Discord notification
-        env:
-          DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK_UPDATES }}
-        uses: Ilshidur/action-discord@0.3.2
+          # Discord rejects titles over 256 and descriptions over 4096 characters
+          jq '
+            def limit($n): if length > $n then .[:$n - 3] + "..." else . end;
+            (.commits | length) as $count
+            | {
+                embeds: [{
+                  title: "[\(.repository.name)] \($count) \(if $count == 1 then "neuer Commit" else "neue Commits" end) auf master" | limit(256),
+                  url: .compare,
+                  color: 13260,
+                  description: (
+                    [.commits[] | "[`\(.id[:7])`](\(.url)) \(.message | split("\n")[0] | limit(200))"]
+                    | join("\n") | limit(4096)
+                  )
+                }],
+                allowed_mentions: { parse: [] }
+              }
+          ' "$GITHUB_EVENT_PATH" > payload.json
+
+          curl --silent --show-error --fail-with-body --retry 3 \
+            --header "Content-Type: application/json" \
+            --data @payload.json \
+            "$DISCORD_WEBHOOK"
