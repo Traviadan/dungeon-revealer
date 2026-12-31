@@ -1,6 +1,11 @@
 import * as React from "react";
 import useAsyncEffect from "@n1ru4l/use-async-effect";
-import { ReactRelayContext, useMutation, useQuery } from "relay-hooks";
+import {
+  ReactRelayContext,
+  useMutation,
+  useQuery,
+  useSubscription,
+} from "relay-hooks";
 import graphql from "babel-plugin-relay/macro";
 import styled from "@emotion/styled/macro";
 import { Toolbar } from "./toolbar";
@@ -11,7 +16,7 @@ import { buildApiUrl } from "./public-url";
 import { AuthenticatedAppShell } from "./authenticated-app-shell";
 import { useSocket } from "./socket";
 import { animated, useSpring, to } from "react-spring";
-import { MapView, MapControlInterface } from "./map-view";
+import type { MapControlInterface, PlayerView } from "./map-view";
 import { useGesture } from "react-use-gesture";
 import { randomHash } from "./utilities/random-hash";
 import { useWindowDimensions } from "./hooks/use-window-dimensions";
@@ -27,9 +32,11 @@ import {
   useNoteWindowActions,
 } from "./dm-area/token-info-aside";
 import { playerArea_PlayerMap_ActiveMapQuery } from "./__generated__/playerArea_PlayerMap_ActiveMapQuery.graphql";
+import { playerArea_MapPlayerViewSubscription } from "./__generated__/playerArea_MapPlayerViewSubscription.graphql";
 import { playerArea_MapPingMutation } from "./__generated__/playerArea_MapPingMutation.graphql";
 import { UpdateTokenContext } from "./update-token-context";
 import { LazyLoadedMapView } from "./lazy-loaded-map-view";
+import { useResetState } from "./hooks/use-reset-state";
 
 const ToolbarContainer = styled(animated.div)`
   position: absolute;
@@ -72,6 +79,49 @@ const MapPingMutation = graphql`
     mapPing(input: $input)
   }
 `;
+
+const MapPlayerViewSubscription = graphql`
+  subscription playerArea_MapPlayerViewSubscription($mapId: ID!) {
+    mapPlayerView(mapId: $mapId) {
+      area {
+        x
+        y
+        width
+        height
+      }
+    }
+  }
+`;
+
+/** Map that shows the area selected by the DM. */
+const SyncedMapView = (
+  props: { mapId: string } & Omit<
+    React.ComponentProps<typeof LazyLoadedMapView>,
+    "playerView"
+  >
+) => {
+  const { mapId, ...mapViewProps } = props;
+  const [playerView, setPlayerView] = useResetState<PlayerView | null>(null, [
+    mapId,
+  ]);
+
+  useSubscription<playerArea_MapPlayerViewSubscription>(
+    React.useMemo(
+      () => ({
+        subscription: MapPlayerViewSubscription,
+        variables: { mapId },
+        onNext: (data) => {
+          if (data) {
+            setPlayerView({ area: data.mapPlayerView.area ?? null });
+          }
+        },
+      }),
+      [mapId]
+    )
+  );
+
+  return <LazyLoadedMapView {...mapViewProps} playerView={playerView} />;
+};
 
 const PlayerMap = ({
   fetch,
@@ -233,7 +283,8 @@ const PlayerMap = ({
         >
           {currentMap.data?.activeMap ? (
             <React.Suspense fallback={null}>
-              <LazyLoadedMapView
+              <SyncedMapView
+                mapId={currentMap.data.activeMap.id}
                 map={currentMap.data.activeMap}
                 activeTool={PlayerMapTool}
                 controlRef={controlRef}

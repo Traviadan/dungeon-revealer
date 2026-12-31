@@ -6,6 +6,7 @@ import type { Server as IOServer, Socket as IOSocket } from "socket.io";
 import { createPubSub, map } from "@graphql-yoga/subscription";
 import { flow } from "fp-ts/lib/function";
 import { schema, GraphQLContextType, PubSubConfig } from "../graphql";
+import { createPlayerViews } from "../player-view";
 import { createChat } from "../chat";
 import { createUser } from "../user";
 import type { Database } from "sqlite";
@@ -90,6 +91,8 @@ export default ({
     pubSub,
   });
 
+  const playerViews = createPlayerViews({ pubSub });
+
   const splashImageState = createSplashImageState();
 
   const router = Router();
@@ -167,6 +170,7 @@ export default ({
         tokenImageUploadRegister,
         publicUrl,
         maps,
+        playerViews,
         mapImageUploadRegister,
         settings,
         accessControl,

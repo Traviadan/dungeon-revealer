@@ -398,6 +398,11 @@ type Mutation {
   Ping a point on the map.
   """
   mapPing(input: MapPingInput!): Boolean
+
+  """
+  Set the area of a map that is shown to the players.
+  """
+  mapSetPlayerView(input: MapSetPlayerViewInput!): Boolean
 }
 
 type LogInResult {
@@ -710,6 +715,25 @@ input MapPingInput {
   y: Float!
 }
 
+input MapSetPlayerViewInput {
+  mapId: ID!
+
+  """
+  The area that should be visible for the players. The whole map is shown if null is provided.
+  """
+  area: MapAreaInput
+}
+
+"""
+An area of a map in pixels of the map image.
+"""
+input MapAreaInput {
+  x: Float!
+  y: Float!
+  width: Float!
+  height: Float!
+}
+
 type Subscription {
   userUpdate: UserUpdateSubscription!
   chatMessagesAdded: ChatMessagesAddedSubscription!
@@ -719,6 +743,11 @@ type Subscription {
     hasNextPage: Boolean!
   ): NotesUpdates!
   mapPing(mapId: ID!): MapPing!
+
+  """
+  The area of a map that is shown to the players. Emits the current area upon subscribing.
+  """
+  mapPlayerView(mapId: ID!): MapPlayerView!
 }
 
 union UserUpdateSubscription =
@@ -783,4 +812,21 @@ type MapPing {
   id: ID!
   x: Float!
   y: Float!
+}
+
+type MapPlayerView {
+  """
+  The area that should be visible for the players. The whole map is shown if it is null.
+  """
+  area: MapArea
+}
+
+"""
+An area of a map in pixels of the map image.
+"""
+type MapArea {
+  x: Float!
+  y: Float!
+  width: Float!
+  height: Float!
 }

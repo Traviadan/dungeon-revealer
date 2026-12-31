@@ -12,6 +12,7 @@ import { IntegerFromString } from "../../io-types/integer-from-string";
 import { applyDecoder } from "../../apply-decoder";
 import { decodeImageId, GraphQLTokenImageType } from "./token-image";
 import { getTokenImageById } from "../../token-image-lib";
+import type { MapArea, MapPlayerView } from "../../player-view";
 import { randomUUID } from "crypto";
 
 const sequenceRT = sequenceT(RT.readerTask);
@@ -282,6 +283,31 @@ const GraphQLMapPingInputType = t.inputObjectType({
   }),
 });
 
+const GraphQLMapAreaInputType = t.inputObjectType({
+  name: "MapAreaInput",
+  description: "An area of a map in pixels of the map image.",
+  fields: () => ({
+    x: { type: t.NonNullInput(t.Float) },
+    y: { type: t.NonNullInput(t.Float) },
+    width: { type: t.NonNullInput(t.Float) },
+    height: { type: t.NonNullInput(t.Float) },
+  }),
+});
+
+const GraphQLMapSetPlayerViewInputType = t.inputObjectType({
+  name: "MapSetPlayerViewInput",
+  fields: () => ({
+    mapId: {
+      type: t.NonNullInput(t.ID),
+    },
+    area: {
+      type: GraphQLMapAreaInputType,
+      description:
+        "The area that should be visible for the players. The whole map is shown if null is provided.",
+    },
+  }),
+});
+
 export const mutationFields = [
   t.field({
     name: "mapTokenUpdateMany",
@@ -408,6 +434,19 @@ export const mutationFields = [
       });
       return null;
     },
+  }),
+  t.field({
+    name: "mapSetPlayerView",
+    description: "Set the area of a map that is shown to the players.",
+    type: t.Boolean,
+    args: {
+      input: t.arg(t.NonNullInput(GraphQLMapSetPlayerViewInputType)),
+    },
+    resolve: (_, { input }, context) =>
+      RT.run(
+        lib.mapSetPlayerView({ mapId: input.mapId, area: input.area ?? null }),
+        context
+      ),
   }),
 ];
 
@@ -760,6 +799,29 @@ const GraphQLMapPingType = t.objectType<lib.MapPing>({
   ],
 });
 
+const GraphQLMapAreaType = t.objectType<MapArea>({
+  name: "MapArea",
+  description: "An area of a map in pixels of the map image.",
+  fields: () => [
+    t.field({ name: "x", type: t.NonNull(t.Float) }),
+    t.field({ name: "y", type: t.NonNull(t.Float) }),
+    t.field({ name: "width", type: t.NonNull(t.Float) }),
+    t.field({ name: "height", type: t.NonNull(t.Float) }),
+  ],
+});
+
+const GraphQLMapPlayerViewType = t.objectType<MapPlayerView>({
+  name: "MapPlayerView",
+  fields: () => [
+    t.field({
+      name: "area",
+      description:
+        "The area that should be visible for the players. The whole map is shown if it is null.",
+      type: GraphQLMapAreaType,
+    }),
+  ],
+});
+
 export const subscriptionFields = [
   t.subscriptionField({
     name: "mapPing",
@@ -769,5 +831,16 @@ export const subscriptionFields = [
     },
     subscribe: (_, args, context) =>
       context.pubSub.subscribe("mapPing", args.mapId),
+  }),
+  t.subscriptionField({
+    name: "mapPlayerView",
+    description:
+      "The area of a map that is shown to the players. Emits the current area upon subscribing.",
+    type: t.NonNull(GraphQLMapPlayerViewType),
+    args: {
+      mapId: t.arg(t.NonNullInput(t.ID)),
+    },
+    subscribe: (_, args, context) =>
+      RT.run(lib.subscribeToMapPlayerView({ mapId: args.mapId }), context),
   }),
 ];

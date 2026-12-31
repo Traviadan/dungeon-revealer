@@ -91,6 +91,7 @@ import { dmMap_ShowGridSettingsPopupGridFragment$key } from "./__generated__/dmM
 import { dmMap_GridSettingButton_MapFragment$key } from "./__generated__/dmMap_GridSettingButton_MapFragment.graphql";
 import { dmMap_mapUpdateGridMutation } from "./__generated__/dmMap_mapUpdateGridMutation.graphql";
 import { dmMap_GridConfigurator_MapFragment$key } from "./__generated__/dmMap_GridConfigurator_MapFragment.graphql";
+import { dmMap_MapSetPlayerViewMutation } from "./__generated__/dmMap_MapSetPlayerViewMutation.graphql";
 import { dmMap_MapPingMutation } from "./__generated__/dmMap_MapPingMutation.graphql";
 import { UpdateTokenContext } from "../update-token-context";
 import { IsDungeonMasterContext } from "../is-dungeon-master-context";
@@ -590,6 +591,99 @@ const MapPingMutation = graphql`
   }
 `;
 
+const MapSetPlayerViewMutation = graphql`
+  mutation dmMap_MapSetPlayerViewMutation($input: MapSetPlayerViewInput!) {
+    mapSetPlayerView(input: $input)
+  }
+`;
+
+const PLAYER_VIEW_SYNC_INTERVAL = 100;
+
+/** Controls which area of the map is visible on the screens of the players. */
+const PlayerViewToolbar = (props: {
+  mapId: string;
+  isLive: boolean;
+  controlRef: React.MutableRefObject<MapControlInterface | null>;
+}): React.ReactElement => {
+  const { mapId, controlRef } = props;
+  const [mapSetPlayerView] = useMutation<dmMap_MapSetPlayerViewMutation>(
+    MapSetPlayerViewMutation
+  );
+  const [isFollowing, setIsFollowing] = React.useState(false);
+  const showToast = useToast();
+
+  React.useEffect(() => {
+    if (isFollowing === false) {
+      return;
+    }
+    let lastArea: string | null = null;
+    const sync = () => {
+      const area = controlRef.current?.getVisibleArea();
+      if (!area || JSON.stringify(area) === lastArea) {
+        return;
+      }
+      lastArea = JSON.stringify(area);
+      mapSetPlayerView({ variables: { input: { mapId, area } } });
+    };
+    sync();
+    const interval = setInterval(sync, PLAYER_VIEW_SYNC_INTERVAL);
+    return () => clearInterval(interval);
+  }, [isFollowing, mapId]);
+
+  return (
+    <Toolbar horizontal>
+      <Toolbar.Group>
+        <Toolbar.Item isActive>
+          <Toolbar.Button
+            title="Show the players the part of the map that you currently see."
+            onClick={() => {
+              const area = controlRef.current?.getVisibleArea();
+              if (!area) {
+                return;
+              }
+              mapSetPlayerView({ variables: { input: { mapId, area } } });
+              if (props.isLive === false) {
+                showToast({
+                  title: "The players will see this view once the map is live.",
+                  status: "info",
+                  duration: 3000,
+                  isClosable: true,
+                  position: "top",
+                });
+              }
+            }}
+          >
+            <Icon.Tv boxSize="20px" />
+            <Icon.Label>Show View</Icon.Label>
+          </Toolbar.Button>
+        </Toolbar.Item>
+        <Toolbar.Item isActive={isFollowing}>
+          <Toolbar.Button
+            title="Let the view of the players follow all your movements."
+            aria-pressed={isFollowing}
+            onClick={() => setIsFollowing((isFollowing) => !isFollowing)}
+          >
+            <Icon.Eye boxSize="20px" />
+            <Icon.Label>{isFollowing ? "Following" : "Follow Me"}</Icon.Label>
+          </Toolbar.Button>
+        </Toolbar.Item>
+        <Toolbar.Item isActive>
+          <Toolbar.Button
+            title="Show the players the whole map."
+            onClick={() => {
+              setIsFollowing(false);
+              mapSetPlayerView({ variables: { input: { mapId, area: null } } });
+            }}
+          >
+            <Icon.Maximize boxSize="20px" />
+            <Icon.Label>Whole Map</Icon.Label>
+          </Toolbar.Button>
+        </Toolbar.Item>
+      </Toolbar.Group>
+    </Toolbar>
+  );
+};
+
 const DMMapFragment = graphql`
   fragment dmMap_DMMapFragment on Map {
     id
@@ -953,6 +1047,12 @@ export const DmMap = (props: {
                 </Toolbar.Item>
               </Toolbar.Group>
             </Toolbar>
+            <MarginLeftDiv />
+            <PlayerViewToolbar
+              mapId={map.id}
+              isLive={isCurrentMapLive}
+              controlRef={controlRef}
+            />
             <MarginLeftDiv />
             <Toolbar horizontal>
               <Toolbar.Group>
