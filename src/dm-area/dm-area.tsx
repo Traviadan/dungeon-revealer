@@ -14,7 +14,7 @@ import { buildApiUrl } from "../public-url";
 import { AuthenticationScreen } from "../authentication-screen";
 import { SplashScreen } from "../splash-screen";
 import { FetchContext } from "./fetch-context";
-import { ISendRequestTask, sendRequest } from "../http-request";
+import { sendRequest } from "../http-request";
 import { AuthenticatedAppShell } from "../authenticated-app-shell";
 import { AccessTokenProvider } from "../hooks/use-access-token";
 import { usePersistedState } from "../hooks/use-persisted-state";
@@ -25,6 +25,7 @@ import { isFileDrag } from "../hooks/use-drop-zone";
 import { useNoteWindowActions } from "./token-info-aside";
 import { MapControlInterface } from "../map-view";
 import { useTokenImageUpload } from "./token-image-upload";
+import { createFogUploadQueue } from "./fog-upload-queue";
 import { dmAreaTokenAddManyMutation } from "./__generated__/dmAreaTokenAddManyMutation.graphql";
 import { dmArea_MapQuery } from "./__generated__/dmArea_MapQuery.graphql";
 
@@ -82,6 +83,13 @@ const createInitialMode = (): Mode => ({
   title: "LOADING",
   data: null,
 });
+
+const canvasToBlob = (canvas: HTMLCanvasElement) =>
+  new Promise<Blob>((resolve) => {
+    canvas.toBlob((blob) => {
+      resolve(blob!);
+    });
+  });
 
 type TokenPartial = Omit<Partial<MapTokenEntity>, "id">;
 
@@ -178,7 +186,30 @@ const Content = ({
     dmPasswordRef.current = dmPassword;
   });
 
-  const sendLiveMapTaskRef = React.useRef<null | ISendRequestTask>(null);
+  const [fogUploadQueue] = React.useState(createFogUploadQueue);
+
+  const uploadFog = React.useCallback(
+    async (url: string, fileName: string, blob: Promise<Blob>) => {
+      const formData = new FormData();
+      formData.append(
+        "image",
+        new File([await blob], fileName, {
+          type: "image/png",
+        })
+      );
+
+      await sendRequest({
+        url: buildApiUrl(url),
+        method: "POST",
+        body: formData,
+        headers: {
+          Authorization: dmPassword ? `Bearer ${dmPassword}` : null,
+        },
+      }).done;
+    },
+    [dmPassword]
+  );
+
   const sendLiveMap = React.useCallback(
     async (canvas: HTMLCanvasElement) => {
       const loadedMapId = dmAreaResponse.data?.map?.id;
@@ -187,40 +218,14 @@ const Content = ({
         return;
       }
 
-      if (sendLiveMapTaskRef.current) {
-        sendLiveMapTaskRef.current.abort();
-      }
-      const blob = await new Promise<Blob>((res) => {
-        canvas.toBlob((blob) => {
-          res(blob!);
-        });
-      });
-
-      const image = new File([blob], "fog.live.png", {
-        type: "image/png",
-      });
-
-      const formData = new FormData();
-      formData.append("image", image);
-
-      const task = sendRequest({
-        url: buildApiUrl(`/map/${loadedMapId}/send`),
-        method: "POST",
-        body: formData,
-        headers: {
-          Authorization: dmPassword ? `Bearer ${dmPassword}` : null,
-        },
-      });
-      sendLiveMapTaskRef.current = task;
-      const result = await task.done;
-      if (result.type !== "success") {
-        return;
-      }
+      const blob = canvasToBlob(canvas);
+      await fogUploadQueue.publish(loadedMapId, () =>
+        uploadFog(`/map/${loadedMapId}/send`, "fog.live.png", blob)
+      );
     },
-    [dmAreaResponse.data?.map?.id, dmPassword]
+    [dmAreaResponse.data?.map?.id, fogUploadQueue, uploadFog]
   );
 
-  const sendProgressFogTaskRef = React.useRef<null | ISendRequestTask>(null);
   const saveFogProgress = React.useCallback(
     async (canvas: HTMLCanvasElement) => {
       const loadedMapId = dmAreaResponse.data?.map?.id;
@@ -229,39 +234,12 @@ const Content = ({
         return;
       }
 
-      if (sendLiveMapTaskRef.current) {
-        sendLiveMapTaskRef.current.abort();
-      }
-      const blob = await new Promise<Blob>((res) => {
-        canvas.toBlob((blob) => {
-          res(blob!);
-        });
-      });
-
-      const formData = new FormData();
-
-      formData.append(
-        "image",
-        new File([blob], "fog.png", {
-          type: "image/png",
-        })
+      const blob = canvasToBlob(canvas);
+      await fogUploadQueue.save(loadedMapId, () =>
+        uploadFog(`/map/${loadedMapId}/fog`, "fog.png", blob)
       );
-
-      const task = sendRequest({
-        url: buildApiUrl(`/map/${loadedMapId}/fog`),
-        method: "POST",
-        body: formData,
-        headers: {
-          Authorization: dmPassword ? `Bearer ${dmPassword}` : null,
-        },
-      });
-      sendProgressFogTaskRef.current = task;
-      const result = await task.done;
-      if (result.type !== "success") {
-        return;
-      }
     },
-    [dmAreaResponse.data?.map?.id, dmPassword]
+    [dmAreaResponse.data?.map?.id, fogUploadQueue, uploadFog]
   );
 
   const hideMap = React.useCallback(async () => {
@@ -312,7 +290,7 @@ const Content = ({
         <SelectMapModal
           canClose={dmAreaResponse.data?.map !== null}
           loadedMapId={loadedMapId}
-          liveMapId={dmAreaResponse.data?.map?.id ?? null}
+          liveMapId={dmAreaResponse.data?.activeMap?.id ?? null}
           closeModal={() => {
             setMode({ title: "EDIT_MAP" });
           }}

@@ -344,13 +344,13 @@ export class Maps {
       if (!map) {
         throw new Error(`Map with id "${id}" not found.`);
       }
+      const mapFolderPath = this._buildMapFolderPath(map.id);
       if (map.mapPath) {
-        await fs.remove(map.mapPath);
+        await fs.remove(path.join(mapFolderPath, map.mapPath));
       }
 
       const fileName = `map${fileExtension ? `.${fileExtension}` : ``}`;
-      const destination = path.join(this._buildMapFolderPath(map.id), fileName);
-      await fs.move(filePath, destination);
+      await fs.move(filePath, path.join(mapFolderPath, fileName));
 
       const result = await this._updateMapSettings(map, { mapPath: fileName });
       return result;
