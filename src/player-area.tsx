@@ -15,6 +15,7 @@ import { AuthenticationScreen } from "./authentication-screen";
 import { buildApiUrl } from "./public-url";
 import { AuthenticatedAppShell } from "./authenticated-app-shell";
 import { useSocket } from "./socket";
+import { useDmPassword } from "./hooks/use-dm-password";
 import { animated, useSpring, to } from "react-spring";
 import type { MapControlInterface, PlayerView } from "./map-view";
 import { useGesture } from "react-use-gesture";
@@ -428,11 +429,16 @@ export const PlayerArea: React.FC<{
   isMapOnly: boolean;
 }> = (props) => {
   const [pcPassword, setPcPassword] = usePcPassword();
+  const [dmPassword] = useDmPassword();
   const initialPcPassword = React.useRef(pcPassword);
   let usedPassword = pcPassword;
   // the password in the query parameters has priority.
   if (pcPassword === initialPcPassword.current && props.password) {
     usedPassword = props.password;
+  }
+  // The DM can open the map only view in the same browser without an additional login.
+  if (props.isMapOnly && !usedPassword) {
+    usedPassword = dmPassword;
   }
 
   const [mode, setMode] = React.useState("LOADING");

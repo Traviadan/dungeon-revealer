@@ -18,6 +18,7 @@ import { sendRequest } from "../http-request";
 import { AuthenticatedAppShell } from "../authenticated-app-shell";
 import { AccessTokenProvider } from "../hooks/use-access-token";
 import { usePersistedState } from "../hooks/use-persisted-state";
+import { useDmPassword } from "../hooks/use-dm-password";
 import { DmMap } from "./dm-map";
 import { Socket } from "socket.io-client";
 import { MapTokenEntity } from "../map-typings";
@@ -48,22 +49,6 @@ const useLoadedMapId = () =>
       }
 
       return null;
-    },
-  });
-
-const useDmPassword = () =>
-  usePersistedState<string>("dmPassword", {
-    encode: (value) => JSON.stringify(value),
-    decode: (value) => {
-      try {
-        if (typeof value === "string") {
-          const parsedValue = JSON.parse(value);
-          if (typeof parsedValue === "string") {
-            return parsedValue;
-          }
-        }
-      } catch {}
-      return "";
     },
   });
 
