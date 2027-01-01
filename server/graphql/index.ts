@@ -7,6 +7,7 @@ import * as UserModule from "./modules/user";
 import * as NotesModule from "./modules/notes";
 import * as TokenImageModule from "./modules/token-image";
 import * as TokenConditionModule from "./modules/token-condition";
+import * as TokenTemplateModule from "./modules/token-template";
 import * as MapModule from "./modules/map";
 import { t } from "./type-factory";
 import { pipe } from "fp-ts/lib/function";
@@ -49,6 +50,7 @@ const Query = t.queryType({
     ...NotesModule.queryFields,
     ...TokenImageModule.queryFields,
     ...TokenConditionModule.queryFields,
+    ...TokenTemplateModule.queryFields,
     ...MapModule.queryFields,
     nodeField,
   ],
@@ -71,6 +73,7 @@ const Mutation = t.mutationType({
     ...NotesModule.mutationFields,
     ...TokenImageModule.mutationFields,
     ...TokenConditionModule.mutationFields,
+    ...TokenTemplateModule.mutationFields,
     ...MapModule.mutationFields,
   ],
 });

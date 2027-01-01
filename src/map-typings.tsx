@@ -1,3 +1,5 @@
+import type { TokenImageShape } from "./token-image-shape";
+
 export type MapGridEntity = {
   color: string;
   offsetX: number;
@@ -22,6 +24,7 @@ export type MapTokenEntity = {
     id: string;
   };
   tokenImageId: string | null;
+  tokenImageShape: TokenImageShape;
 };
 
 export type MapEntity = {

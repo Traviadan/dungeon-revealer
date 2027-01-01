@@ -10,7 +10,11 @@ import * as lib from "../../map-lib";
 import { MapEntity, MapGridEntity, MapTokenEntity } from "../../maps";
 import { IntegerFromString } from "../../io-types/integer-from-string";
 import { applyDecoder } from "../../apply-decoder";
-import { decodeImageId, GraphQLTokenImageType } from "./token-image";
+import {
+  decodeImageId,
+  GraphQLTokenImageShapeEnum,
+  GraphQLTokenImageType,
+} from "./token-image";
 import { getTokenImageById } from "../../token-image-lib";
 import type { MapArea, MapPlayerView } from "../../player-view";
 import { getTokenConditions } from "../../token-condition-lib";
@@ -129,6 +133,7 @@ const GraphQLMapTokenAddManyTokenInput = t.inputObjectType({
     isMovableByPlayers: t.arg(t.Boolean),
     isLocked: t.arg(t.Boolean),
     tokenImageId: t.arg(t.ID),
+    tokenImageShape: t.arg(GraphQLTokenImageShapeEnum),
     currentHitPoints: t.arg(t.Int),
     maximumHitPoints: t.arg(t.Int),
     conditionIds: t.arg(t.ListInput(t.NonNullInput(t.ID))),
@@ -576,6 +581,10 @@ const GraphQLMapTokenType = t.objectType<MapTokenEntity>({
               context
             )
           : null,
+    }),
+    t.field({
+      name: "tokenImageShape",
+      type: t.NonNull(GraphQLTokenImageShapeEnum),
     }),
     t.field({
       name: "referenceId",

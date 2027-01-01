@@ -15,6 +15,7 @@ This is a continuation of [dungeon-revealer/dungeon-revealer](https://github.com
 
 New in version 2:
 
+- **Token gallery:** Add map symbols, enemies and your own token to a map by drag and drop.
 - **Hit points and conditions:** Token can have a health bar and self-defined conditions.
 - **Control the view of the players:** The DM decides which part of the map the players see, e.g. on a TV.
 - **Security:** Several security holes and server crashes are fixed.
@@ -113,6 +114,17 @@ You can control which part of the map the players see, for example if the map is
 
 You can add token with the "Token" tool. Click anywhere on the map to place it. The token can be changed by opening the context menu trough right-clicking on a single token. You can alter it's label, color and size.
 
+###### Token Gallery
+
+The "Gallery" tool contains ready-made token for map symbols, enemies and characters. Drag one of them onto the map, or select it and click on the map as often as you want to add it. Token like goblins are numbered automatically.
+
+- "New" adds your own token. Upload an image or select an existing one, and choose its category, size, color, hit points, label and whether the players can see it. "Use whole image" keeps an image as it is instead of cutting out a part of it.
+- The pencil button of a token changes or deletes it. Token that are already on a map stay the same.
+- The size relates to the grid of the map, e.g. a token with the size `2x` covers 2 x 2 cells.
+- The shape "Round" cuts the image to a circle, "Round with color" adds a colored background and border, and "Whole image" shows the image without cutting anything off. You can change the "Image shape" of a token on the map at any time.
+
+The symbols are made by [several authors](public/token-starter-pack/LICENSE.md) of [game-icons.net](https://game-icons.net) and available under the [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) license.
+
 ###### Hit Points and Conditions
 
 Select one or multiple token to change their hit points and conditions in the panel on the right side.
@@ -132,6 +144,7 @@ You can see the exact hit points, the players only see the health bar without an
 | `3`            | select brush tool.                                                                            |
 | `4`            | select mark tool.                                                                             |
 | `5`            | select token tool.                                                                            |
+| `6`            | select token gallery.                                                                         |
 | `Shift`        | toggle between hide/reveal.                                                                   |
 | `CMD/Ctrl + S` | push map to players.                                                                          |
 | Hold `Alt`     | use move tool while `Alt` key is pressed and return to previous mode after `Alt` is released. |

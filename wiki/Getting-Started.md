@@ -19,6 +19,7 @@ You can add a [token](https://github.com/dungeon-revealer/dungeon-revealer/wiki/
 | `3`            | select brush tool.                                                                            |
 | `4`            | select mark tool.                                                                             |
 | `5`            | select token tool.                                                                            |
+| `6`            | select token gallery.                                                                         |
 | `Shift`        | toggle between hide/reveal.                                                                   |
 | `CMD/Ctrl + S` | push map to players.                                                                          |
 | Hold `Alt`     | use move tool while `Alt` key is pressed and return to previous mode after `Alt` is released. |

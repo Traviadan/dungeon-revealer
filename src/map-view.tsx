@@ -56,6 +56,7 @@ import {
   MapArea,
 } from "./utilities/visible-map-area";
 import { TokenStatusRenderer } from "./token-status-renderer";
+import { TokenImageShape, tokenImageShapeLabels } from "./token-image-shape";
 
 type Vector2D = [number, number];
 
@@ -203,6 +204,7 @@ const TokenRendererMapTokenFragment = graphql`
       title
       url
     }
+    tokenImageShape
     referenceId
     healthRatio
     currentHitPoints
@@ -214,6 +216,10 @@ const TokenRendererMapTokenFragment = graphql`
     }
   }
 `;
+
+const tokenImageShapeOptions = Object.fromEntries(
+  Object.entries(tokenImageShapeLabels).map(([shape, label]) => [label, shape])
+);
 
 const TokenRenderer = (props: {
   id: string;
@@ -461,6 +467,24 @@ const TokenRenderer = (props: {
         },
         transient: false,
       }),
+      tokenImageShape: {
+        type: LevaInputs.SELECT,
+        label: "Image shape",
+        value: token.tokenImageShape,
+        options: tokenImageShapeOptions,
+        render: (get) => Boolean(get("tokenImageId")),
+        onChange: (
+          tokenImageShape: TokenImageShape,
+          _,
+          { initial, fromPanel }
+        ) => {
+          if (initial || !fromPanel) {
+            return;
+          }
+          updateToken(props.id, { tokenImageShape });
+        },
+        transient: false,
+      },
     }),
     { store }
   );
@@ -482,6 +506,7 @@ const TokenRenderer = (props: {
       isVisibleForPlayers: token.isVisibleForPlayers,
       referenceId: token.referenceId,
       tokenImageId: token.tokenImage?.id ?? null,
+      tokenImageShape: token.tokenImageShape,
     };
 
     if (editingStateRef.radius === 0) {
@@ -511,6 +536,7 @@ const TokenRenderer = (props: {
     token.isVisibleForPlayers,
     token.referenceId,
     token.tokenImage?.id,
+    token.tokenImageShape,
     token.rotation,
   ]);
 
@@ -718,7 +744,9 @@ const TokenRenderer = (props: {
         scale={animatedProps.circleScale}
         renderOrder={LayerRenderOrder.token}
       >
-        {values.tokenImageId && token.tokenImage ? null : (
+        {values.tokenImageId &&
+        token.tokenImage &&
+        token.tokenImageShape !== "BADGE" ? null : (
           <>
             <mesh>
               <circleBufferGeometry
@@ -762,6 +790,7 @@ const TokenRenderer = (props: {
         {token.tokenImage ? (
           <TokenAttachment
             url={token.tokenImage.url}
+            shape={token.tokenImageShape}
             initialRadius={initialRadius}
             dragProps={dragProps}
             isHover={isHover}
@@ -901,6 +930,7 @@ const TokenLabel = (props: {
 
 const TokenAttachment = (props: {
   url: string;
+  shape: TokenImageShape;
   initialRadius: number;
   isHover: boolean;
   opacity: number;
@@ -920,6 +950,7 @@ const TokenAttachment = (props: {
       ) : */}
       <TextureElement
         url={props.url}
+        shape={props.shape}
         dragProps={props.dragProps}
         initialRadius={props.initialRadius}
         isHover={props.isHover}
@@ -932,6 +963,7 @@ const TokenAttachment = (props: {
 
 const TextureElement = (props: {
   url: string;
+  shape: TokenImageShape;
   dragProps: () => ReactEventHandlers;
   initialRadius: number;
   isHover: boolean;
@@ -951,10 +983,21 @@ const TextureElement = (props: {
       ])}
       {...props.dragProps()}
     >
-      <circleBufferGeometry
-        attach="geometry"
-        args={[props.initialRadius, 128]}
-      />
+      {props.shape === "FREE" ? (
+        <planeBufferGeometry
+          attach="geometry"
+          args={[props.initialRadius * 2, props.initialRadius * 2]}
+        />
+      ) : (
+        <circleBufferGeometry
+          attach="geometry"
+          args={[
+            // the border of the disc behind the image remains visible
+            props.initialRadius * (props.shape === "BADGE" ? 0.95 : 1),
+            128,
+          ]}
+        />
+      )}
       <meshBasicMaterial
         attach="material"
         map={texture}

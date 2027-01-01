@@ -262,6 +262,7 @@ export default ({ roleMiddleware, maps, settings, emitter }: Dependencies) => {
         description: req.body.description,
         reference: req.body.reference,
         tokenImageId: req.body.tokenImageId,
+        tokenImageShape: req.body.tokenImageShape,
       };
     }
 

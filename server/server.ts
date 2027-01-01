@@ -37,6 +37,7 @@ export const bootstrapServer = async (env: ReturnType<typeof getEnv>) => {
   const db = await initialize({
     dataPath: env.DATA_DIRECTORY,
     databasePath: path.join(env.DATA_DIRECTORY, `db.sqlite`),
+    starterPackPath: path.join(env.PUBLIC_PATH, "token-starter-pack"),
   });
 
   const app = express();

@@ -251,7 +251,7 @@ const TokenImageList = (props: {
   );
 };
 
-const TokenImagePopoverContent = (props: {
+export const TokenImagePopoverContent = (props: {
   onSelect: (tokenImageId: string) => void;
   onSelectFile: (file: File, connection: string) => void;
 }) => {

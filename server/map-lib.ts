@@ -7,6 +7,7 @@ import type { MapEntity, MapGridEntity, Maps } from "./maps";
 import * as auth from "./auth";
 import type { MapArea, PlayerViews } from "./player-view";
 import type { TokenStatusUpdates } from "./token-status";
+import type { TokenImageShape } from "./token-image-shape";
 import type { Settings } from "./settings";
 import { invalidateResourcesRT } from "./live-query-store";
 
@@ -79,6 +80,7 @@ export const addManyMapToken = (params: {
     isVisibleForPlayers?: boolean | null;
     isMovableByPlayers?: boolean | null;
     tokenImageId?: null | string;
+    tokenImageShape?: TokenImageShape | null;
     currentHitPoints?: number | null;
     maximumHitPoints?: number | null;
     conditionIds?: Array<string> | null;

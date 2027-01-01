@@ -7,6 +7,7 @@ import * as lib from "../../token-image-lib";
 import { IntegerFromString } from "../../io-types/integer-from-string";
 import { applyDecoder } from "../../apply-decoder";
 import { TokenImageType } from "../../token-image-db";
+import type { TokenImageShape } from "../../token-image-shape";
 import { t } from "../type-factory";
 import * as Relay from "./relay-spec";
 
@@ -24,6 +25,29 @@ export const decodeImageId = flow(
       : E.left(new Error(`Invalid type '${type}'.`))
   )
 );
+
+export const GraphQLTokenImageShapeEnum = t.enumType<TokenImageShape>({
+  name: "TokenImageShape",
+  description: "How the image of a token is shown on the map.",
+  values: [
+    {
+      name: "CIRCLE",
+      value: "CIRCLE",
+      description: "The image is cut to a circle.",
+    },
+    {
+      name: "BADGE",
+      value: "BADGE",
+      description:
+        "The image is cut to a circle inside of a disc with the color of the token.",
+    },
+    {
+      name: "FREE",
+      value: "FREE",
+      description: "The whole image is shown.",
+    },
+  ],
+});
 
 export const GraphQLTokenImageType = t.objectType<lib.TokenImageType>({
   name: "TokenImage",

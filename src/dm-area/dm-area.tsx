@@ -25,6 +25,11 @@ import { isFileDrag } from "../hooks/use-drop-zone";
 import { useNoteWindowActions } from "./token-info-aside";
 import { MapControlInterface } from "../map-view";
 import { useTokenImageUpload } from "./token-image-upload";
+import {
+  getDraggedTokenTemplateId,
+  isTokenTemplateDrag,
+} from "../token-gallery/token-template-drag";
+import { useAddTokenFromTemplate } from "../token-gallery/use-add-token-from-template";
 import { createFogUploadQueue } from "./fog-upload-queue";
 import { dmAreaTokenAddManyMutation } from "./__generated__/dmAreaTokenAddManyMutation.graphql";
 import { dmArea_MapQuery } from "./__generated__/dmArea_MapQuery.graphql";
@@ -277,6 +282,7 @@ const Content = ({
   );
   const [cropperNode, selectFile] = useTokenImageUpload();
   const relayEnvironment = useRelayEnvironment();
+  const addTokenFromTemplate = useAddTokenFromTemplate();
 
   return (
     <FetchContext.Provider value={localFetch}>
@@ -327,6 +333,11 @@ const Content = ({
             ev.preventDefault();
           }}
           onDragOver={(ev) => {
+            if (isTokenTemplateDrag(ev)) {
+              ev.dataTransfer.dropEffect = "copy";
+              ev.preventDefault();
+              return;
+            }
             if (isFileDrag(ev) === false) {
               return;
             }
@@ -334,6 +345,23 @@ const Content = ({
           }}
           onDrop={(ev) => {
             ev.preventDefault();
+            if (isTokenTemplateDrag(ev)) {
+              const context = controlRef.current?.getContext();
+              if (!context) {
+                return;
+              }
+              const [x, y] = context.helper.coordinates.screenToImage([
+                ev.clientX,
+                ev.clientY,
+              ]);
+              addTokenFromTemplate({
+                mapId: dmAreaResponse.data!.map!.id,
+                tokenTemplateId: getDraggedTokenTemplateId(ev),
+                x,
+                y,
+              });
+              return;
+            }
             if (isFileDrag(ev) === false) {
               return;
             }
