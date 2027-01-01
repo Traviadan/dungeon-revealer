@@ -146,6 +146,11 @@ type Query {
   tokenConditions: [TokenCondition!]!
 
   """
+  All items of the token gallery. Only available for the DM.
+  """
+  tokenTemplates: [TokenTemplate!]
+
+  """
   A connection of all available maps within the library
   """
   maps(
@@ -284,6 +289,63 @@ type TokenCondition {
 }
 
 """
+An item of the token gallery, which can be added to a map as a token.
+"""
+type TokenTemplate {
+  id: ID!
+  title: String!
+  category: String!
+  tokenImage: TokenImage!
+  shape: TokenImageShape!
+
+  """
+  A hexadecimal color, e.g. '#ff0000'.
+  """
+  color: String!
+
+  """
+  The size in cells of the grid.
+  """
+  size: Float!
+  labelMode: TokenTemplateLabelMode!
+  maximumHitPoints: Int
+  isVisibleForPlayers: Boolean!
+}
+
+"""
+How the image of a token is shown on the map.
+"""
+enum TokenImageShape {
+  """
+  The image is cut to a circle.
+  """
+  CIRCLE
+
+  """
+  The image is cut to a circle inside of a disc with the color of the token.
+  """
+  BADGE
+
+  """
+  The whole image is shown.
+  """
+  FREE
+}
+
+"""
+The label of a token that is created from a template.
+"""
+enum TokenTemplateLabelMode {
+  NONE
+  TITLE
+
+  """
+  The title followed by a number, e.g. 'Goblin 2'.
+  """
+  NUMBERED
+}
+
+"""
 A connection of maps.
 """
 type MapsConnection {
@@ -357,6 +419,7 @@ type MapToken {
   isMovableByPlayers: Boolean!
   isLocked: Boolean!
   tokenImage: TokenImage
+  tokenImageShape: TokenImageShape!
   referenceId: ID
 
   """
@@ -400,6 +463,18 @@ type Mutation {
   Delete a condition and remove it from all tokens.
   """
   tokenConditionDelete(input: TokenConditionDeleteInput!): Boolean
+  tokenTemplateCreate(input: TokenTemplateCreateInput!): Boolean
+  tokenTemplateUpdate(input: TokenTemplateUpdateInput!): Boolean
+
+  """
+  Delete an item of the token gallery. Token on the maps are not affected.
+  """
+  tokenTemplateDelete(input: TokenTemplateDeleteInput!): Boolean
+
+  """
+  Add an item of the token gallery to a map.
+  """
+  mapTokenAddFromTemplate(input: MapTokenAddFromTemplateInput!): Boolean
   mapTokenUpdateMany(input: MapTokenUpdateManyInput!): Boolean
   mapTokenRemoveMany(input: MapTokenRemoveManyInput!): Boolean
 
@@ -608,6 +683,38 @@ input TokenConditionDeleteInput {
   id: ID!
 }
 
+input TokenTemplateCreateInput {
+  properties: TokenTemplatePropertiesInput!
+}
+
+input TokenTemplatePropertiesInput {
+  title: String!
+  category: String!
+  tokenImageId: ID!
+  shape: TokenImageShape!
+  color: String!
+  size: Float!
+  labelMode: TokenTemplateLabelMode!
+  maximumHitPoints: Int
+  isVisibleForPlayers: Boolean!
+}
+
+input TokenTemplateUpdateInput {
+  id: ID!
+  properties: TokenTemplatePropertiesInput!
+}
+
+input TokenTemplateDeleteInput {
+  id: ID!
+}
+
+input MapTokenAddFromTemplateInput {
+  mapId: ID!
+  tokenTemplateId: ID!
+  x: Float!
+  y: Float!
+}
+
 input MapTokenUpdateManyInput {
   """
   The id of the map the token belong to.
@@ -708,6 +815,7 @@ input MapTokenAddManyTokenInput {
   isMovableByPlayers: Boolean
   isLocked: Boolean
   tokenImageId: ID
+  tokenImageShape: TokenImageShape
   currentHitPoints: Int
   maximumHitPoints: Int
   conditionIds: [ID!]

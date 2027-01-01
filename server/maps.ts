@@ -4,6 +4,8 @@ import junk from "junk";
 import { randomUUID } from "crypto";
 import { updateTokenStatus } from "./token-status";
 import type { TokenStatusUpdates } from "./token-status";
+import { isTokenImageShape } from "./token-image-shape";
+import type { TokenImageShape } from "./token-image-shape";
 
 const isDirectory = (source: string) => fs.lstatSync(source).isDirectory();
 
@@ -41,6 +43,9 @@ const prepareToken = (token: { [key: string]: unknown }) => {
   if ("tokenImageId" in token === false) {
     token.tokenImageId = null;
   }
+  if (!isTokenImageShape(token.tokenImageShape)) {
+    token.tokenImageShape = "CIRCLE";
+  }
   if (token.maximumHitPoints === undefined) {
     token.maximumHitPoints = null;
     token.currentHitPoints = null;
@@ -76,6 +81,7 @@ export type MapTokenEntity = {
     id: string;
   };
   tokenImageId: string | null;
+  tokenImageShape: TokenImageShape;
   currentHitPoints: number | null;
   maximumHitPoints: number | null;
   conditionIds: Array<string>;
@@ -132,6 +138,24 @@ export type MapEntity = {
   tokens: Array<any>;
   fogLiveRevision: string;
   fogProgressRevision: string;
+};
+
+type NewTokenProperties = {
+  x?: number | null;
+  y?: number | null;
+  radius?: null | number;
+  color?: string | null;
+  label?: string | null;
+  isLocked?: boolean | null;
+  isVisibleForPlayers?: boolean | null;
+  isMovableByPlayers?: boolean | null;
+  type?: "entity" | null;
+  tokenImageId?: null | string;
+  tokenImageShape?: TokenImageShape | null;
+  rotation?: number | null;
+  currentHitPoints?: number | null;
+  maximumHitPoints?: number | null;
+  conditionIds?: Array<string> | null;
 };
 
 export class Maps {
@@ -371,22 +395,9 @@ export class Maps {
 
   async addTokens(
     mapId: string,
-    tokens: Array<{
-      x?: number | null;
-      y?: number | null;
-      radius?: null | number;
-      color?: string | null;
-      label?: string | null;
-      isLocked?: boolean | null;
-      isVisibleForPlayers?: boolean | null;
-      isMovableByPlayers?: boolean | null;
-      type?: "entity" | null;
-      tokenImageId?: null | string;
-      rotation?: number | null;
-      currentHitPoints?: number | null;
-      maximumHitPoints?: number | null;
-      conditionIds?: Array<string> | null;
-    }>
+    tokens:
+      | Array<NewTokenProperties>
+      | ((map: MapEntity) => Array<NewTokenProperties>)
   ) {
     return await this._processTask<{ tokens: Array<any> }>(
       `map:${mapId}`,
@@ -397,7 +408,9 @@ export class Maps {
         }
         const newTokens = [];
 
-        for (const props of tokens) {
+        for (const props of typeof tokens === "function"
+          ? tokens(map)
+          : tokens) {
           const token = {
             id: randomUUID(),
             x: props.x ?? 0,
@@ -410,6 +423,7 @@ export class Maps {
             isLocked: props.isLocked ?? false,
             type: props.type ?? "entity",
             tokenImageId: props.tokenImageId ?? null,
+            tokenImageShape: props.tokenImageShape ?? "CIRCLE",
             rotation: props.rotation ?? 0,
             currentHitPoints: null,
             maximumHitPoints: null,
@@ -453,6 +467,7 @@ export class Maps {
       description,
       reference,
       tokenImageId,
+      tokenImageShape,
       rotation,
     }: {
       type?: string;
@@ -474,6 +489,7 @@ export class Maps {
             id: string;
           };
       tokenImageId?: null | string;
+      tokenImageShape?: TokenImageShape;
       rotation?: number;
     }
   ) {
@@ -537,6 +553,9 @@ export class Maps {
         }
         if (tokenImageId !== undefined) {
           token.tokenImageId = tokenImageId;
+        }
+        if (tokenImageShape !== undefined) {
+          token.tokenImageShape = tokenImageShape;
         }
         if (rotation !== undefined) {
           token.rotation = rotation;

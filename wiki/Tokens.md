@@ -6,6 +6,10 @@ Tokens are shapes that can be added to the map representing things such as creat
 
 To add a token, click on the token tool on the left control panel and then click anywhere on the map to place the token. The token size will default to the grid size if it is present. <br> To customize a token, right click on a token to reveal the token menu. From the token menu you can name the token, change its size and color, hide/show the token to players, and link a note.
 
+### Token Gallery
+
+The "Gallery" tool on the left control panel contains ready-made token for map symbols, enemies and characters. Drag one of them onto the map, or select it and click on the map as often as you want to add it. Click on "New" to add your own token with an image, category, size, color, hit points and label. The pencil button of a token changes or deletes it, token that are already on a map stay the same.
+
 ### Description of Features on the Token Menu
 
 `Label` this is the token identifier. It can be set to any value either a string or a number with the default value being 1. <br>

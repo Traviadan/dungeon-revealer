@@ -70,6 +70,12 @@ import {
   TokenMarkerContextProvider,
   TokenMarkerMapTool,
 } from "../map-tools/token-marker-map-tool";
+import {
+  TokenGalleryContext,
+  TokenGalleryContextProvider,
+  TokenGalleryMapTool,
+} from "../map-tools/token-gallery-map-tool";
+import { TokenGallery } from "../token-gallery/token-gallery";
 import { NoteWindowActionsContext } from "./token-info-aside";
 import { ColorPickerInput } from "../color-picker-input";
 import { buttonGroup, useControls, useCreateStore, LevaInputs } from "leva";
@@ -555,6 +561,12 @@ const dmTools: Array<ToolMapRecord> = [
     tool: TokenMarkerMapTool,
     MenuComponent: TokenMarkerSettings,
   },
+  {
+    name: "Gallery",
+    icon: <Icon.Users boxSize="20px" />,
+    tool: TokenGalleryMapTool,
+    MenuComponent: null,
+  },
 ];
 
 const ActiveDmMapToolModel = io.union([
@@ -564,6 +576,7 @@ const ActiveDmMapToolModel = io.union([
   io.literal(AreaSelectMapTool.id),
   io.literal(MarkAreaMapTool.id),
   io.literal(TokenMarkerMapTool.id),
+  io.literal(TokenGalleryMapTool.id),
 ]);
 
 const activeDmMapToolIdModel: PersistedStateModel<
@@ -789,7 +802,8 @@ export const DmMap = (props: {
         case "2":
         case "3":
         case "4":
-        case "5": {
+        case "5":
+        case "6": {
           const toolIndex = parseInt(ev.key, 10) - 1;
           setActiveToolId(dmTools[toolIndex].tool.id);
           break;
@@ -890,6 +904,16 @@ export const DmMap = (props: {
           React.ComponentProps<typeof TokenMarkerContextProvider>
         >,
         [
+          TokenGalleryContextProvider,
+          {
+            currentMapId: map.id,
+            // same default as for the size buttons of a token
+            columnWidth: map.grid?.columnWidth ?? 150,
+          },
+        ] as ComponentWithPropsTuple<
+          React.ComponentProps<typeof TokenGalleryContextProvider>
+        >,
+        [
           UpdateTokenContext.Provider,
           { value: props.updateToken },
         ] as ComponentWithPropsTuple<
@@ -914,6 +938,7 @@ export const DmMap = (props: {
             ConfigureGridMapToolContext,
             AreaSelectContext,
             TokenMarkerContext,
+            TokenGalleryContext,
             NoteWindowActionsContext,
             ReactRelayContext,
             UpdateTokenContext,
@@ -1009,6 +1034,7 @@ export const DmMap = (props: {
               </Toolbar.Group>
             </Toolbar>
           </LeftToolbarContainer>
+          {userSelectedTool === TokenGalleryMapTool ? <TokenGallery /> : null}
           <BottomToolbarContainer>
             <Toolbar horizontal>
               <Toolbar.Group>

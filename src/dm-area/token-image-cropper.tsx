@@ -312,6 +312,16 @@ export const TokenImageCropper = (props: {
                 Abort
               </Button>
               <Button
+                variant="outline"
+                title="Use the image without cutting anything off, e.g. for map symbols."
+                onClick={async () => {
+                  const file = await createSquareImage(props.imageUrl);
+                  props.onConfirm({ type: "File", file, title });
+                }}
+              >
+                Use whole image
+              </Button>
+              <Button
                 colorScheme="teal"
                 isDisabled={croppedAreaPixels === null}
                 onClick={async () => {
@@ -374,7 +384,33 @@ const cropImage = async (imageUrl: string, crop: Area, rotation: number) => {
     Math.round(0 - safeArea / 2 + image.height * 0.5 - crop.y)
   );
 
-  return await new Promise<File>((resolve, reject) => {
+  return await canvasToFile(canvas);
+};
+
+const MAXIMUM_IMAGE_SIZE = 1024;
+
+/** The remaining space of an image that is not a square is transparent. */
+const createSquareImage = async (imageUrl: string) => {
+  const image = await loadImage(imageUrl).promise;
+  const size = Math.min(
+    Math.max(image.width, image.height),
+    MAXIMUM_IMAGE_SIZE
+  );
+  const scale = size / Math.max(image.width, image.height);
+  const width = image.width * scale;
+  const height = image.height * scale;
+
+  const canvas = document.createElement("canvas");
+  canvas.width = size;
+  canvas.height = size;
+  canvas
+    .getContext("2d")!
+    .drawImage(image, (size - width) / 2, (size - height) / 2, width, height);
+  return await canvasToFile(canvas);
+};
+
+const canvasToFile = (canvas: HTMLCanvasElement) =>
+  new Promise<File>((resolve, reject) => {
     canvas.toBlob((blob) => {
       if (blob === null) {
         return reject(new Error("Unexpected error."));
@@ -382,6 +418,5 @@ const cropImage = async (imageUrl: string, crop: Area, rotation: number) => {
       resolve(new File([blob], "image.webp"));
     }, "image/webp");
   });
-};
 
 const degreeToRadian = (degree: number) => (degree * Math.PI) / 180;

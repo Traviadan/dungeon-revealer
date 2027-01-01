@@ -44,6 +44,7 @@ const MapFragment = graphql`
       tokenImage {
         id
       }
+      tokenImageShape
       referenceId
       currentHitPoints
       maximumHitPoints
@@ -127,6 +128,7 @@ export const ContextMenuRenderer = (props: {
             isMovableByPlayers: token.isMovableByPlayers,
             isLocked: token.isLocked,
             tokenImageId: token.tokenImageId,
+            tokenImageShape: token.tokenImageShape,
             currentHitPoints: token.currentHitPoints,
             maximumHitPoints: token.maximumHitPoints,
             conditionIds: token.conditionIds,

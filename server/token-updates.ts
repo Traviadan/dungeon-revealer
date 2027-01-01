@@ -1,4 +1,5 @@
 import type { MapEntity } from "./maps";
+import { isTokenImageShape } from "./token-image-shape";
 
 const isBoolean = (value: unknown) => typeof value === "boolean";
 const isString = (value: unknown) => typeof value === "string";
@@ -18,6 +19,7 @@ const validators: Record<string, (value: any) => boolean> = {
   isLocked: isBoolean,
   isMovableByPlayers: isBoolean,
   tokenImageId: (value) => value === null || isString(value),
+  tokenImageShape: isTokenImageShape,
   reference: (value) =>
     value === null ||
     (typeof value === "object" && isString(value.type) && isString(value.id)),

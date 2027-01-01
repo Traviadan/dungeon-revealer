@@ -644,6 +644,197 @@ describe("token status", () => {
   });
 });
 
+describe("token gallery", () => {
+  const properties = {
+    title: "Goblin",
+    category: "Enemies",
+    shape: "BADGE",
+    color: "#00ff00",
+    size: 2,
+    labelMode: "NUMBERED",
+    maximumHitPoints: 7,
+    isVisibleForPlayers: true,
+  };
+
+  const createTokenImage = async (dm: Client) => {
+    const { data } = await dm.execute(
+      `mutation ($input: RequestTokenImageUploadInput!) {
+        requestTokenImageUpload(input: $input) {
+          ... on RequestTokenImageUploadUrl { uploadUrl }
+        }
+      }`,
+      { input: { sha256: "abcd", extension: "webp" } }
+    );
+    const { uploadUrl } = data.requestTokenImageUpload;
+    await request("PUT", uploadUrl, { body: "image" });
+    const result = await dm.execute(
+      `mutation ($input: TokenImageCreateInput!) {
+        tokenImageCreate(input: $input) {
+          ... on TokenImageCreateSuccess { createdTokenImage { id } }
+        }
+      }`,
+      { input: { title: "Goblin", sha256: "abcd" } }
+    );
+    return result.data.tokenImageCreate.createdTokenImage.id as string;
+  };
+
+  const getTemplates = (client: Client) =>
+    client.execute(`{
+      tokenTemplates {
+        id title category tokenImage { id } shape color size labelMode
+        maximumHitPoints isVisibleForPlayers
+      }
+    }`);
+
+  const create = (client: Client, properties: unknown) =>
+    client.execute(
+      `mutation ($input: TokenTemplateCreateInput!) { tokenTemplateCreate(input: $input) }`,
+      { input: { properties } }
+    );
+
+  const addToMap = (client: Client, mapId: string, tokenTemplateId: string) =>
+    client.execute(
+      `mutation ($input: MapTokenAddFromTemplateInput!) { mapTokenAddFromTemplate(input: $input) }`,
+      { input: { mapId, tokenTemplateId, x: 10, y: 20 } }
+    );
+
+  test("items can be managed by the dm", async () => {
+    const dm = await authenticate(DM, "admin");
+    const tokenImageId = await createTokenImage(dm);
+    await create(dm, { ...properties, tokenImageId });
+
+    const [template] = (await getTemplates(dm)).data.tokenTemplates;
+    const { id } = template;
+    expect(template).toEqual({
+      ...properties,
+      id: expect.any(String),
+      tokenImage: { id: tokenImageId },
+    });
+
+    await dm.execute(
+      `mutation ($input: TokenTemplateUpdateInput!) { tokenTemplateUpdate(input: $input) }`,
+      {
+        input: {
+          id,
+          properties: {
+            ...properties,
+            tokenImageId,
+            title: " Orc ",
+            maximumHitPoints: null,
+          },
+        },
+      }
+    );
+    expect((await getTemplates(dm)).data.tokenTemplates).toEqual([
+      { ...template, title: "Orc", maximumHitPoints: null },
+    ]);
+
+    await dm.execute(
+      `mutation ($input: TokenTemplateDeleteInput!) { tokenTemplateDelete(input: $input) }`,
+      { input: { id } }
+    );
+    expect((await getTemplates(dm)).data.tokenTemplates).toEqual([]);
+  });
+
+  test("invalid items are rejected", async () => {
+    const dm = await authenticate(DM, "admin");
+    const tokenImageId = await createTokenImage(dm);
+    for (const invalid of [
+      { title: " " },
+      { category: "" },
+      { color: "red" },
+      { size: 0 },
+      { size: 1000 },
+      { maximumHitPoints: 0 },
+      { tokenImageId: "foo" },
+      // "1:TokenImage:99"
+      { tokenImageId: Buffer.from("1:TokenImage:99").toString("base64") },
+    ]) {
+      const result = await create(dm, {
+        ...properties,
+        tokenImageId,
+        ...invalid,
+      });
+      expect(result.errors).toHaveLength(1);
+    }
+    expect((await getTemplates(dm)).data.tokenTemplates).toEqual([]);
+  });
+
+  test("items can be added to a map", async () => {
+    const dm = await authenticate(DM, "admin");
+    const tokenImageId = await createTokenImage(dm);
+    const mapId = await createMap(dm);
+    await dm.execute(
+      `mutation ($input: MapUpdateGridInput!) {
+        mapUpdateGrid(input: $input) { updatedMap { id } }
+      }`,
+      {
+        input: {
+          mapId,
+          grid: {
+            color: "red",
+            offsetX: 0,
+            offsetY: 0,
+            columnWidth: 100,
+            columnHeight: 100,
+          },
+          showGrid: true,
+          showGridToPlayers: true,
+        },
+      }
+    );
+    await create(dm, { ...properties, tokenImageId });
+    const [{ id }] = (await getTemplates(dm)).data.tokenTemplates;
+
+    await Promise.all([addToMap(dm, mapId, id), addToMap(dm, mapId, id)]);
+
+    const url = `/api/map/${mapId}`;
+    const { json } = await request("GET", url, { password: DM });
+    expect(json.data.tokens).toHaveLength(2);
+    expect(json.data.tokens[0]).toMatchObject({
+      x: 10,
+      y: 20,
+      radius: 90,
+      color: "#00ff00",
+      label: "Goblin 1",
+      tokenImageId,
+      tokenImageShape: "BADGE",
+      isVisibleForPlayers: true,
+      maximumHitPoints: 7,
+      currentHitPoints: 7,
+    });
+    expect(json.data.tokens[1].label).toEqual("Goblin 2");
+
+    const tokenUrl = `${url}/token/${json.data.tokens[0].id}`;
+    const update = async (tokenImageShape: string) =>
+      (
+        await request("PATCH", tokenUrl, {
+          password: DM,
+          json: { tokenImageShape },
+        })
+      ).status;
+    expect(await update("FREE")).toEqual(200);
+    expect(await update("foo")).toEqual(400);
+  });
+
+  test("is not available for players", async () => {
+    const dm = await authenticate(DM, "admin");
+    const tokenImageId = await createTokenImage(dm);
+    const mapId = await createMap(dm);
+    await create(dm, { ...properties, tokenImageId });
+    const [{ id }] = (await getTemplates(dm)).data.tokenTemplates;
+
+    const pc = await authenticate(PC, "user");
+    expect((await getTemplates(pc)).data.tokenTemplates).toEqual(null);
+    await create(pc, { ...properties, tokenImageId });
+    await addToMap(pc, mapId, id);
+
+    expect((await getTemplates(dm)).data.tokenTemplates).toHaveLength(1);
+    const map = await request("GET", `/api/map/${mapId}`, { password: DM });
+    expect(map.json.data.tokens).toEqual([]);
+  });
+});
+
 describe("player view", () => {
   const setPlayerView = (client: Client, mapId: string, area: unknown) =>
     client.execute(
