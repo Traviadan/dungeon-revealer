@@ -395,7 +395,7 @@ const formatRoll = (result: RollInformation, id: string): DiceRollResult => {
           content: token.content,
         };
       }
-      // @ts-ignore
+      // @ts-expect-error All known types are handled above.
       throw new Error(`Invalid Type '${token.type}'.`);
     }),
   });

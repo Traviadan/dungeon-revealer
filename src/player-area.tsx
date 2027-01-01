@@ -18,7 +18,6 @@ import { useSocket } from "./socket";
 import { animated, useSpring, to } from "react-spring";
 import type { MapControlInterface, PlayerView } from "./map-view";
 import { useGesture } from "react-use-gesture";
-import { randomHash } from "./utilities/random-hash";
 import { useWindowDimensions } from "./hooks/use-window-dimensions";
 import { usePersistedState } from "./hooks/use-persisted-state";
 import { PlayerMapTool } from "./map-tools/player-map-tool";
@@ -55,15 +54,6 @@ const AbsoluteFullscreenContainer = styled.div`
   width: 100%;
   height: 100%;
 `;
-
-type MarkedArea = {
-  id: string;
-  x: number;
-  y: number;
-};
-
-const createCacheBusterString = () =>
-  encodeURIComponent(`${Date.now()}_${randomHash()}`);
 
 const PlayerMap_ActiveMapQuery = graphql`
   query playerArea_PlayerMap_ActiveMapQuery @live {
@@ -116,7 +106,7 @@ const SyncedMapView = (
           }
         },
       }),
-      [mapId]
+      [mapId, setPlayerView]
     )
   );
 
@@ -135,13 +125,13 @@ const PlayerMap = ({
   const currentMap = useQuery<playerArea_PlayerMap_ActiveMapQuery>(
     PlayerMap_ActiveMapQuery
   );
+  const { retry } = currentMap;
   const [mapPing] = useMutation<playerArea_MapPingMutation>(MapPingMutation);
 
   const mapId = currentMap?.data?.activeMap?.id ?? null;
   const showSplashScreen = mapId === null;
 
   const controlRef = React.useRef<MapControlInterface | null>(null);
-  const [markedAreas, setMarkedAreas] = React.useState<MarkedArea[]>(() => []);
 
   React.useEffect(() => {
     const contextmenuListener = (ev: Event) => {
@@ -156,7 +146,7 @@ const PlayerMap = ({
   React.useEffect(() => {
     const listener = () => {
       if (document.hidden === false) {
-        currentMap.retry();
+        retry();
       }
     };
 
@@ -164,7 +154,7 @@ const PlayerMap = ({
 
     return () =>
       window.document.removeEventListener("visibilitychange", listener, false);
-  }, []);
+  }, [retry]);
 
   const updateToken = React.useCallback(
     ({ id, ...updates }) => {
@@ -181,7 +171,7 @@ const PlayerMap = ({
         });
       }
     },
-    [currentMap, fetch]
+    [currentMap, fetch, socket]
   );
 
   const [toolbarPosition, setToolbarPosition] = useSpring(() => ({
@@ -205,7 +195,7 @@ const PlayerMap = ({
         snapped: true,
       });
     }
-  }, [windowDimensions]);
+  }, [windowDimensions, toolbarPosition, setToolbarPosition]);
 
   const handler = useGesture(
     {
@@ -404,7 +394,7 @@ const usePcPassword = () =>
           if (typeof parsedValue === "string") {
             return parsedValue;
           }
-        } catch (e) {}
+        } catch {}
       }
       return "";
     },

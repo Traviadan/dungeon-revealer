@@ -39,8 +39,7 @@ const useLoadedMapId = () =>
           if (typeof parsedValue === "string") {
             return parsedValue;
           }
-          // eslint-disable-next-line no-empty
-        } catch (e) {}
+        } catch {}
       }
 
       return null;
@@ -58,8 +57,7 @@ const useDmPassword = () =>
             return parsedValue;
           }
         }
-        // eslint-disable-next-line no-empty
-      } catch (e) {}
+      } catch {}
       return "";
     },
   });
@@ -139,11 +137,13 @@ const Content = ({
     {}
   );
 
+  const activeMapId = dmAreaResponse.data?.activeMap?.id;
+
   React.useEffect(() => {
-    if (loadedMapId === null && dmAreaResponse.data?.activeMap) {
-      setLoadedMapId(dmAreaResponse.data.activeMap.id);
+    if (loadedMapId === null && activeMapId) {
+      setLoadedMapId(activeMapId);
     }
-  }, [dmAreaResponse.data?.activeMap?.id, loadedMapId]);
+  }, [activeMapId, loadedMapId, setLoadedMapId]);
 
   // EDIT_MAP, SHOW_MAP_LIBRARY
   const [mode, setMode] = React.useState<Mode>(createInitialMode);

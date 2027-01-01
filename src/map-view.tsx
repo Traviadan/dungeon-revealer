@@ -499,6 +499,7 @@ const TokenRenderer = (props: {
 
     setValues(values);
   }, [
+    editingStateRef,
     setValues,
     token.x,
     token.y,
@@ -595,10 +596,9 @@ const TokenRenderer = (props: {
             if (event.button === 2) {
               const [imageX, imageY] =
                 sharedMapState.helper.threePointToImageCoordinates([
-                  // TODO: figure out why the point is not in the typings.
-                  // @ts-ignore
+                  // @ts-expect-error The point is missing in the types of the event.
                   event.point.x,
-                  // @ts-ignore
+                  // @ts-expect-error The point is missing in the types of the event.
                   event.point.y,
                 ]);
               const state: ContextMenuState = {
@@ -617,9 +617,9 @@ const TokenRenderer = (props: {
               };
 
               event.stopPropagation();
-              // @ts-ignore
+              // @ts-expect-error The types of the event are wrong.
               event.nativeEvent.stopPropagation();
-              // @ts-ignore
+              // @ts-expect-error The types of the event are wrong.
               event.nativeEvent.preventDefault();
               showContextMenu(state);
             }
@@ -943,7 +943,7 @@ const TextureElement = (props: {
   return (
     <animated.mesh
       renderOrder={LayerRenderOrder.tokenGesture}
-      // @ts-expect-error:
+      // @ts-expect-error The types do not allow an animated rotation.
       rotation={props.rotation.to<[number, number, number]>((value) => [
         0,
         0,
@@ -1177,6 +1177,7 @@ const GridRenderer = (props: {
     gridTexture.needsUpdate = true;
   }, [
     gridCanvas,
+    gridTexture,
     maximumSideLength,
     props.factor,
     props.imageWidth,
@@ -1452,7 +1453,13 @@ const MapViewRenderer = (props: {
       context.clearRect(0, 0, fogCanvas.width, fogCanvas.height);
     }
     fogTexture.needsUpdate = true;
-  }, [optimalDimensions, fogCanvas, maximumSideLength, props.fogImage]);
+  }, [
+    optimalDimensions,
+    fogCanvas,
+    fogTexture,
+    maximumSideLength,
+    props.fogImage,
+  ]);
 
   React.useEffect(() => {
     mapCanvas.width = optimalDimensions.width;
@@ -1460,7 +1467,13 @@ const MapViewRenderer = (props: {
     const context = mapCanvas.getContext("2d")!;
     context.drawImage(props.mapImage, 0, 0, mapCanvas.width, mapCanvas.height);
     mapTexture.needsUpdate = true;
-  }, [optimalDimensions, props.mapImage, mapCanvas, maximumSideLength]);
+  }, [
+    optimalDimensions,
+    props.mapImage,
+    mapCanvas,
+    mapTexture,
+    maximumSideLength,
+  ]);
 
   const dimensions = React.useMemo(() => {
     return getOptimalDimensions(
@@ -1512,7 +1525,7 @@ const MapViewRenderer = (props: {
 
   const isAltPressed = useIsKeyPressed("Alt");
 
-  const { size, raycaster, scene, camera } = useThree();
+  const { size, raycaster, camera } = useThree();
 
   const planeRef = React.useRef<THREE.Mesh | null>(null);
 
@@ -1617,7 +1630,9 @@ const MapViewRenderer = (props: {
     pointerPosition,
     isAltPressed,
     raycaster,
-    scene,
+    camera,
+    size.width,
+    size.height,
   ]);
 
   React.useEffect(() => {
@@ -1794,7 +1809,7 @@ export const MapView = (props: {
       });
 
     return () => cleanupMapImage.current();
-  }, [map.mapImageUrl]);
+  }, [map.mapImageUrl, setMapImage]);
 
   const initialFog = React.useRef<boolean>(false);
 
@@ -1830,7 +1845,12 @@ export const MapView = (props: {
       });
 
     return () => cleanupFogImage.current();
-  }, [map.fogLiveImageUrl, map.fogProgressImageUrl, isDungeonMaster]);
+  }, [
+    map.fogLiveImageUrl,
+    map.fogProgressImageUrl,
+    isDungeonMaster,
+    setFogImage,
+  ]);
 
   return mapImage ? (
     <MapCanvasContainer>
@@ -1883,10 +1903,7 @@ export const MapView = (props: {
   ) : null;
 };
 
-const MapToolRenderer = <
-  LocalState extends {} = any,
-  ContextState extends {} = any
->(props: {
+const MapToolRenderer = (props: {
   tool: MapTool;
   toolRef: React.MutableRefObject<{
     handlers?: any;

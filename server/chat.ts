@@ -53,7 +53,7 @@ const processRawContent = (
   message: string,
   diceBudget: DiceBudget
 ): { content: string; diceRolls: DiceRollResult[] } => {
-  const parts = message.split(/(\[[^\[]*\])/).filter(Boolean);
+  const parts = message.split(/(\[[^[]*\])/).filter(Boolean);
 
   const diceRolls: DiceRollResult[] = [];
   let diceRollIndex = 0;
@@ -157,6 +157,7 @@ const createTemplateEngine = () => {
     parse: function (tagToken) {
       this.variable = tagToken.args;
     },
+    // eslint-disable-next-line require-yield
     render: function* (ctx) {
       const scope = ctx.bottom() as Record<string, Json>;
       const maybeDiceRoll = scope[this.variable];
@@ -188,7 +189,7 @@ export const createChat = ({
   pubSub: PubSub<ChatPubSubConfig>;
 }) => {
   const templateEngine = createTemplateEngine();
-  let state: Array<ApplicationRecordSchema> = [];
+  const state: Array<ApplicationRecordSchema> = [];
 
   const addMessageToStack = (message: ApplicationRecordSchema) => {
     state.push(message);

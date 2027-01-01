@@ -38,7 +38,7 @@ const Context = React.createContext<ContextType>({
   value: SoundMode.encode("all"),
 });
 
-export const SoundSettingsProvider: React.FC<{}> = (props) => {
+export const SoundSettingsProvider: React.FC = (props) => {
   const [state, setState] = React.useState<ContextType>(() => ({
     setValue: (value) => {
       writeSoundMode(value);

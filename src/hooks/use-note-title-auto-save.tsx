@@ -57,7 +57,7 @@ export const useNoteTitleAutoSave = (noteId: string, initialTitle: string) => {
       });
     }
     previousTitle.current = title;
-  }, [title]);
+  }, [title, update]);
 
   return [title, setTitle] as const;
 };

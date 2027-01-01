@@ -30,5 +30,5 @@ export const useOnClickOutside = <T extends HTMLElement>(
 
     window.document.addEventListener("mousedown", handleClick);
     return () => window.document.removeEventListener("mousedown", handleClick);
-  }, []);
+  }, [elementRef]);
 };

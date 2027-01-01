@@ -14,7 +14,7 @@ if (!bodyElement) {
   throw new TypeError("Body Element was not found.");
 }
 
-type ModalRegistration = {};
+type ModalRegistration = Record<string, never>;
 
 type CreateModalRegistrationResult = {
   destroy: () => void;
@@ -30,12 +30,12 @@ const Context = React.createContext<CreateModalRegistrationFunction>(
  * Provider should be mounted once on top of the application
  * The main task of the provider is to orcastrate escape key events.
  */
-const Provider: React.FC<{}> = ({ children }) => {
+const Provider: React.FC = ({ children }) => {
   const registeredModals = useStaticRef<ModalRegistration[]>(() => []);
 
   const createModalRegistration: CreateModalRegistrationFunction =
     useCallback(() => {
-      const modalRegistration = {};
+      const modalRegistration: ModalRegistration = {};
 
       const prevLength = registeredModals.length;
 
@@ -144,7 +144,7 @@ const ModalPortal: React.FC<{
       modalRegistration.destroy();
     };
     // modalElement will never change
-  }, [modalElement]);
+  }, [modalElement, createModalRegistration]);
 
   return createPortal(
     <ModalBackground
@@ -200,7 +200,6 @@ const Dialog: React.FC<
       role="dialog"
       style={{
         width: "100%",
-        //@ts-ignore
         maxWidth: DialogSizeMappings[size],
         backgroundColor: "white",
         borderRadius: 5,

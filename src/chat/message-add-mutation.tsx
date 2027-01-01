@@ -44,7 +44,7 @@ export const useMessageAddMutation = () => {
           }
         },
       }),
-      []
+      [showToast]
     )
   );
   return React.useCallback(

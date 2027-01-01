@@ -18,7 +18,7 @@ const useRawChatHistory = () =>
         ) {
           return value;
         }
-      } catch (err) {}
+      } catch {}
       return [];
     },
   });
@@ -36,13 +36,13 @@ const useChatHistory = (size = 10): [string[], (text: string) => void] => {
         return newData;
       });
     },
-    [size]
+    [size, setData]
   );
 
   return [data, pushValue];
 };
 
-export const ChatTextArea: React.FC<{}> = () => {
+export const ChatTextArea: React.FC = () => {
   const [value, setValue] = React.useState("");
   const [chatHistory, pushToHistory] = useChatHistory();
   const offset = React.useRef(-1);
@@ -64,7 +64,7 @@ export const ChatTextArea: React.FC<{}> = () => {
     setValue("");
     pushToHistory(value);
     offset.current = -1;
-  }, [messageAdd, value]);
+  }, [messageAdd, pushToHistory, value]);
 
   const onKeyPress = React.useCallback(
     (ev: React.KeyboardEvent) => {
@@ -73,7 +73,7 @@ export const ChatTextArea: React.FC<{}> = () => {
         ev.preventDefault();
       }
     },
-    [onSubmit, chatHistory, value]
+    [onSubmit]
   );
 
   const onKeyDown = React.useCallback(
@@ -91,7 +91,7 @@ export const ChatTextArea: React.FC<{}> = () => {
       }
       ev.stopPropagation();
     },
-    [value]
+    [chatHistory]
   );
 
   return (

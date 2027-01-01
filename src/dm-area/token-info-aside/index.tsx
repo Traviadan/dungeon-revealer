@@ -32,7 +32,7 @@ const NoteWindowContext = React.createContext<NoteWindowInterface | null>(null);
 export const NoteWindowActionsContext =
   React.createContext<NoteWindowActions | null>(null);
 
-export const NoteWindowContextProvider: React.FC<{}> = ({ children }) => {
+export const NoteWindowContextProvider: React.FC = ({ children }) => {
   const [windows, setWindows] = React.useState([] as NoteWindow[]);
 
   const showNoteInNewWindow = React.useCallback(
@@ -203,7 +203,7 @@ export const NoteWindowContextProvider: React.FC<{}> = ({ children }) => {
     };
   }, [
     showNoteInNewWindow,
-    showNoteInNewWindow,
+    showNoteInWindow,
     destroyWindow,
     focusOrShowNoteInNewWindow,
     focusWindow,

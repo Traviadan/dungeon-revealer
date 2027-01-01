@@ -152,7 +152,7 @@ const ImageImportModal: React.FC<{
           close();
         },
       });
-    }, [file, fileTitleWithoutExtension, close])
+    }, [file, close, mapCreate, mapImageRequestUpload])
   );
 
   const [isImportingMediaLibraryItem, onClickImportMediaLibraryItem] =

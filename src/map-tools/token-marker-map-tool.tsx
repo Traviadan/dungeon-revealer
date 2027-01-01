@@ -132,7 +132,7 @@ export const TokenMarkerMapTool: MapTool = {
 
         if (tap && event.button === 0) {
           // TODO: investigate why the typings are wrong here.
-          // @ts-ignore
+          // @ts-expect-error The point is missing in the types of the event.
           const point: THREE.Vector3 = event.point;
           const [x, y] = props.mapContext.helper.threePointToImageCoordinates([
             point.x,

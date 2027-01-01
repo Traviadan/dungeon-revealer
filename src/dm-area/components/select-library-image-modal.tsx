@@ -132,26 +132,29 @@ export const SelectLibraryImageModal: React.FC<{
     return state.items.find((item) => item.id === state.selectedFileId) || null;
   }, [state]);
 
-  useAsyncEffect(function* (onCancel, cast) {
-    const task = sendRequest({
-      method: "GET",
-      headers: {
-        Authorization: accessToken ? `Bearer ${accessToken}` : null,
-      },
-      url: buildApiUrl("/images"),
-    });
-    onCancel(task.abort);
-    const result = yield* cast(task.done);
-    if (result.type === "success") {
-      const jsonResponse = JSON.parse(result.data);
-      dispatch({
-        type: "LOAD_INITIAL_RESULT",
-        data: {
-          items: jsonResponse.data.list,
+  useAsyncEffect(
+    function* (onCancel, cast) {
+      const task = sendRequest({
+        method: "GET",
+        headers: {
+          Authorization: accessToken ? `Bearer ${accessToken}` : null,
         },
+        url: buildApiUrl("/images"),
       });
-    }
-  }, []);
+      onCancel(task.abort);
+      const result = yield* cast(task.done);
+      if (result.type === "success") {
+        const jsonResponse = JSON.parse(result.data);
+        dispatch({
+          type: "LOAD_INITIAL_RESULT",
+          data: {
+            items: jsonResponse.data.list,
+          },
+        });
+      }
+    },
+    [accessToken]
+  );
 
   const fetchMoreTask = React.useRef<ISendRequestTask | null>(null);
   React.useEffect(() => fetchMoreTask?.current?.abort, []);
@@ -181,14 +184,14 @@ export const SelectLibraryImageModal: React.FC<{
         });
       }
     });
-  }, [state]);
+  }, [accessToken, getIsMounted, state]);
 
   const onScroll = useInvokeOnScrollEnd(
     React.useCallback(() => {
       if (state.mode === "LOADED") {
         fetchMore();
       }
-    }, [state])
+    }, [fetchMore, state])
   );
 
   return (

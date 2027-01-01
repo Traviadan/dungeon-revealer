@@ -95,7 +95,7 @@ const AuthenticatedAppShellRenderer: React.FC<{ isMapOnly: boolean }> = ({
 
   const toggleShowDiceRollNotes = React.useCallback(() => {
     setDiceRollNotesState((state) => (state === "show" ? "hidden" : "show"));
-  }, []);
+  }, [setDiceRollNotesState]);
 
   const [isLoggedIn, logIn] = useLogInMutation();
 
@@ -310,7 +310,7 @@ export const AuthenticatedAppShell: React.FC<{
     });
 
     return cleanup;
-  }, [socket, password]);
+  }, [socket, password, role, isMapOnly]);
 
   if (connectionMode !== "authenticated") {
     return <SplashScreen text={connectionMode} />;

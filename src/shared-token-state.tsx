@@ -42,8 +42,9 @@ const createStore = () =>
     },
   }));
 
-export const SharedTokenStateStoreContext =
-  React.createContext<ReturnType<typeof createStore> | null>(null);
+export const SharedTokenStateStoreContext = React.createContext<ReturnType<
+  typeof createStore
+> | null>(null);
 
 type ArrayOrOne<T> = T | Array<T>;
 
@@ -109,7 +110,7 @@ export const useTokenSelection = (
         store.getState().removeSelectItem(tokenId);
       }
     },
-    [tokenId]
+    [store, tokenId]
   );
   return store ? store(selector, shallow) : noopTokenSelection;
 };

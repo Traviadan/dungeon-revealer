@@ -22,9 +22,8 @@ import type { sharedTokenMenuReferenceNoteQuery } from "./__generated__/sharedTo
 import { State, StoreType } from "leva/dist/declarations/src/types";
 import { levaPluginNotePreview } from "./leva-plugin/leva-plugin-note-preview";
 
-const firstMapValue = <TItemValue extends any>(
-  map: Map<any, TItemValue>
-): TItemValue => map.values().next().value as TItemValue;
+const firstMapValue = <TItemValue,>(map: Map<any, TItemValue>): TItemValue =>
+  map.values().next().value as TItemValue;
 
 const referenceIdSelector = (state: State): string | null =>
   (state.data["referenceId"] as any)?.value ?? null;
@@ -120,7 +119,6 @@ export const SharedTokenMenu = (props: {
           chatPosition !== null
             ? to(chatPosition.x, (value) => -value + 10 + chatPosition.width)
             : 10,
-        // @ts-ignore
         zIndex: 1,
         width: 300,
       }}
@@ -252,7 +250,7 @@ const MultiTokenPanel = (props: { currentMapId: string }) => {
 
   let tokenImageId: null | string = null;
   for (const store of selectedItems.values()) {
-    let currentTokenImageId = store.get("tokenImageId");
+    const currentTokenImageId = store.get("tokenImageId");
     if (currentTokenImageId) {
       tokenImageId = "__ID_THAT_WILL_NOT_COLLIDE_SO_WE_CAN_CHOOSE_ANY_IMAGE__";
       break;
@@ -386,7 +384,7 @@ const MultiTokenPanel = (props: { currentMapId: string }) => {
   // Workaround as dependency array does not seem to work atm :(
   React.useEffect(() => {
     set({ tokenImageId });
-  }, [tokenImageId]);
+  }, [set, tokenImageId]);
 
   const [show, setShow] = useTokenMenuState();
 

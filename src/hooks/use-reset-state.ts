@@ -19,7 +19,7 @@ export const useResetState = <T>(
   const stateRef = React.useRef({
     state:
       typeof initialValueOrCreateValue === "function"
-        ? // @ts-ignore
+        ? // @ts-expect-error T could be a function, too.
           initialValueOrCreateValue()
         : initialValueOrCreateValue,
     deps: dependencyList,
@@ -30,7 +30,7 @@ export const useResetState = <T>(
   if (!isEqual(stateRef.current.deps, dependencyList)) {
     stateRef.current.state =
       typeof initialValueOrCreateValue === "function"
-        ? // @ts-ignore
+        ? // @ts-expect-error T could be a function, too.
           initialValueOrCreateValue()
         : initialValueOrCreateValue;
     stateRef.current.deps = dependencyList;
