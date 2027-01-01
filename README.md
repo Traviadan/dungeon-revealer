@@ -1,19 +1,28 @@
 # dungeon-revealer
 
-[![Build Status](https://img.shields.io/github/workflow/status/dungeon-revealer/dungeon-revealer/Node.js%20CI)](https://github.com/dungeon-revealer/dungeon-revealer/actions)
-[![Downloads](https://img.shields.io/github/downloads/dungeon-revealer/dungeon-revealer/total.svg?logo=github)](https://github.com/dungeon-revealer/dungeon-revealer/releases)
-[![Release](https://img.shields.io/github/v/release/dungeon-revealer/dungeon-revealer?logo=github&color=orange)](https://github.com/dungeon-revealer/dungeon-revealer/releases/latest)
-[![Docker](https://img.shields.io/static/v1?label=docker&message=v1.17.1&color=blue&logo=Docker)](https://github.com/dungeon-revealer/dungeon-revealer/pkgs/container/dungeon-revealer/versions)
-[![Discord](https://img.shields.io/discord/709687178422386708)](https://discord.gg/dS5khqk)
+[![Build Status](https://img.shields.io/github/actions/workflow/status/Traviadan/dungeon-revealer/build-ci.yml?branch=master)](https://github.com/Traviadan/dungeon-revealer/actions)
+[![Release](https://img.shields.io/github/v/release/Traviadan/dungeon-revealer?logo=github&color=orange)](https://github.com/Traviadan/dungeon-revealer/releases/latest)
 
 Dungeon Revealer is an open source self-hosted app for playing pen and paper such as Dungeon and Dragons or Cyberpunk or other tabletop games together.
 
 The main features include revealing game maps to players, moving around tokens on a map, a dice roll chat and sharing notes and images.
 
-Dungeon Revealer supports both desktop clients and mobile clients, such as tablets or phones. It can be used for in person gaming on a local network or for online gaming via the internet.
+Dungeon Revealer supports both desktop clients and mobile clients, such as tablets or phones. The players can use their own devices or watch the map together on one big screen, such as a TV.
 
-Join the [discord server](https://discord.gg/dS5khqk).
-Check out the [wiki](https://github.com/dungeon-revealer/dungeon-revealer/wiki) for a detailed walkthrough!
+## About this fork
+
+This is a continuation of [dungeon-revealer/dungeon-revealer](https://github.com/dungeon-revealer/dungeon-revealer), which has not been maintained since 2023. Its last release was v1.17.1. This fork continues with version 2: it keeps the app secure and up to date and adds new features. Many thanks to the original authors and all contributors!
+
+New in version 2:
+
+- **Hit points and conditions:** Token can have a health bar and self-defined conditions.
+- **Control the view of the players:** The DM decides which part of the map the players see, e.g. on a TV.
+- **Security:** Several security holes and server crashes are fixed.
+- **Up to date:** The app runs on Node.js 26 with updated dependencies.
+
+See the [releases](https://github.com/Traviadan/dungeon-revealer/releases) for all changes.
+
+The [wiki of the original project](https://github.com/dungeon-revealer/dungeon-revealer/wiki) has a detailed walkthrough. It describes v1.17.1, but most of it still applies.
 
 ## What the DM Sees
 
@@ -27,81 +36,70 @@ You can protect the DM area by setting a password.
 
 ## Getting Started
 
-### Getting the app
+### Docker
 
-The easiest way to use dungeon-revealer is to download the app from the [releases](https://github.com/dungeon-revealer/dungeon-revealer/releases) page here on github. There is also a [docker image](https://ghcr.io/dungeon-revealer/dungeon-revealer) that is kept up to date with the releases in this repository.
+Docker is the recommended way to run dungeon-revealer. The [docker image](https://github.com/Traviadan/dungeon-revealer/pkgs/container/dungeon-revealer) is available for x64:
 
-#### Prebuilt app
+| Tag      | Content                                         |
+| -------- | ----------------------------------------------- |
+| `latest` | The latest release.                             |
+| `v2.0.0` | A specific release.                             |
+| `dev`    | The current development state (`master` branch) |
 
-**Download the app for your system from the [releases page](https://github.com/dungeon-revealer/dungeon-revealer/releases).**
-We provide builds for Windows, Linux, and OSX.
-
-Running from the command prompt will present connection information and some debugging.
-Optionally, you may set a password for the dungeon master and/or players by setting the environmental variables `DM_PASSWORD` and `PC_PASSWORD` when starting the app. e.g. for linux `PC_PASSWORD='password1' DM_PASSWORD='password2' ./dungeon-revealer-linux`
-Leaving a variable undefined will disable authentication and allow public access for that section of the map.
-If only `PC_PASSWORD` is set, the DM section is protected by that same password. Always set `DM_PASSWORD` if players must not access the DM section.
-
-##### Linux
-
-Open the zip file and extract the files to your preferred location.
-
-Then you can run the app directly in the terminal.
-
-```
-./dungeon-revealer-linux
-```
-
-Then go to `localhost:3000` in your browser and point your players to `<YOUR_IPADDRESS>:3000`.
-This information is also present in the terminal window.
-
-There is also a community maintained [AUR package](https://aur.archlinux.org/packages/dungeon-revealer-bin/).
-
-##### OSX
-
-Open the zip file and extract the files to your preferred location.
-
-Double click the app. A terminal will open with useful information.
-Then go to `localhost:3000` in your browser and point your players to `<YOUR_IPADDRESS>:3000`.
-This information is also present in the terminal window.
-
-##### Windows
-
-Double click the app. A command prompt will open with useful information.
-Then go to `localhost:3000` in your browser and point your players to `<YOUR_IPADDRESS>:3000`.
-This information is also present in the command prompt window.
-
-##### Docker
-
-We provide docker images for x64 and arm architectures.
-An up to date version of docker is required to make sure the correct image architecture is pulled for your host machine.
 To create an instance, run the following:
 
-```
-docker pull ghcr.io/dungeon-revealer/dungeon-revealer:v1.17.1
-docker run -e DM_PASSWORD=<password> -e PC_PASSWORD=<password> -p <PORT>:3000 -v <DATA_DIR>:/usr/src/app/data -d ghcr.io/dungeon-revealer/dungeon-revealer:latest
+```bash
+docker pull ghcr.io/traviadan/dungeon-revealer:latest
+docker run -e DM_PASSWORD=<password> -e PC_PASSWORD=<password> -p <PORT>:3000 -v <DATA_DIR>:/usr/src/app/data -d ghcr.io/traviadan/dungeon-revealer:latest
 ```
 
-- Replace `<password>` with your chosen passwords.
+Or use Docker Compose:
+
+```yaml
+services:
+  dungeon-revealer:
+    image: ghcr.io/traviadan/dungeon-revealer:latest
+    restart: unless-stopped
+    ports:
+      - "<PORT>:3000"
+    environment:
+      DM_PASSWORD: "<password>"
+      PC_PASSWORD: "<password>"
+    volumes:
+      - <DATA_DIR>:/usr/src/app/data
+```
+
+- Replace `<password>` with your chosen passwords. Leaving a variable undefined will disable authentication and allow public access for that section of the map. If only `PC_PASSWORD` is set, the DM section is protected by that same password. Always set `DM_PASSWORD` if players must not access the DM section.
 - Replace `<PORT>` with your preferred port.
 - `<DATA_DIR>` is the directory on the host filesystem in which you want to store the maps and settings. `<DATA_DIR>` **must be an absolute path.** One way to achieve this in linux is to navigate to the directory you want in the terminal and then use `$PWD/data` as `<DATA_DIR>`.
 
 In your browser, go to `<YOUR_IPADDRESS>:<PORT>/dm`. If your players are on the local network, have them go to `<YOUR_IPADDRESS>:<PORT>`.
 
-##### Heroku
+### From source
 
-Heroku is a platform supporting one-click deployments and includes a free usage tier. Sign up for a free account then click the button below. Give your app a unique name, set any required passwords, and click `Deploy App` to start the build process.
+There are no prebuilt binaries of this fork. Without Docker, you can build the app yourself with Node.js 26:
 
-> **Note:** the Heroku deployment will not preserve user data over time (see [#405](https://github.com/dungeon-revealer/dungeon-revealer/issues/405)).
+```bash
+git clone https://github.com/Traviadan/dungeon-revealer.git
+cd dungeon-revealer
+npm ci
+npm run build
+DM_PASSWORD=<password> PC_PASSWORD=<password> npm start
+```
 
-[![button](https://www.herokucdn.com/deploy/button.svg)](https://heroku.com/deploy?template=https://github.com/dungeon-revealer/dungeon-revealer/tree/v1.17.1)
+Then go to `localhost:3000/dm` in your browser and point your players to `<YOUR_IPADDRESS>:3000`. This information is also present in the terminal window.
+
+### Updating from version 1
+
+Make a backup of your data directory first, then start version 2 with the same data directory. There is no image for 32-bit ARM and arm64 (e.g. Raspberry Pi) anymore.
 
 ### Using the app
 
-The app is separated into two sections. One for the dungeon master and one for the players. Check out the [wiki](https://github.com/dungeon-revealer/dungeon-revealer/wiki) for a detailed walkthrough!
+The app is separated into two sections. One for the dungeon master and one for the players.
 
 #### Dungeon Master
 
-To use dungeon-revealer, the game master and the players must be on the same local network (usually a wifi network). The game master will start the server (see Installation), navigate to the server's URL in a web browser, click on the Dungeon Master link, and then enter a password if it is set. At this point, they will be prompted to upload an image file of the map to share with the other players. The other players will navigate to the server using their own browsers (laptop, tablet, or phone) and will remain at the home page. The connection information is displayed in command prompt for convenience.
+To use dungeon-revealer, the game master and the players must be on the same local network (usually a wifi network). The game master will start the server (see [Getting Started](#getting-started)), navigate to the server's URL in a web browser, click on the Dungeon Master link, and then enter a password if it is set. At this point, they will be prompted to upload an image file of the map to share with the other players. The other players will navigate to the server using their own browsers (laptop, tablet, or phone) and will remain at the home page. The connection information is displayed in the terminal for convenience.
 
 To clear areas of the map, click and draw on the map. You can switch the brush mode by clicking the "Reveal" or "Shroud" button. Alternatively, you can select an area to clear or shroud by clicking the "Select Area" button. Whenever the game master clears some of the fog of war from the map and it is ready to share with the players, they will click "Send" and the revealed areas of the map will appear in the players' browsers. What appears as a shadow to the DM will appear as pure blackness to players, thus only revealing the cleared sections of the map to them. The "Mark" button will display a circle for a period of time to indicate a point of interest.
 
@@ -140,7 +138,7 @@ You can see the exact hit points, the players only see the health bar without an
 
 #### Players
 
-Navigate to the server using a web browser and wait at the home page. (The connection information is displayed in command prompt for convenience.) When the dungeon master is ready, they will push a map to your webpage. You will see either a black screen or a partially covered image. You can zoom in/out and pan the map. On a long click you will place a "point of interest" on the map that will show as a red circle.
+Navigate to the server using a web browser and wait at the home page. (The connection information is displayed in the terminal for convenience.) When the dungeon master is ready, they will push a map to your webpage. You will see either a black screen or a partially covered image. You can zoom in/out and pan the map. On a long click you will place a "point of interest" on the map that will show as a red circle.
 
 To only show the map without any controls (e.g. on a TV), add `?map_only` to the address: `<YOUR_IPADDRESS>:<PORT>/?map_only`. This view can be opened in the same browser as the DM section.
 

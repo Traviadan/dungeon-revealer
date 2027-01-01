@@ -1,13 +1,10 @@
 {
   "name": "dungeon-revealer",
-  "version": "1.17.1",
+  "version": "2.0.0",
   "description": "dungeon-revealer ================",
-  "bugs": {
-    "url": "https://github.com/dungeon-revealer/dungeon-revealer/issues"
-  },
   "repository": {
     "type": "git",
-    "url": "https://github.com/dungeon-revealer/dungeon-revealer.git"
+    "url": "https://github.com/Traviadan/dungeon-revealer.git"
   },
   "license": "ISC",
   "author": "apclary",
