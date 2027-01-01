@@ -140,7 +140,7 @@ You can see the exact hit points, the players only see the health bar without an
 
 Navigate to the server using a web browser and wait at the home page. (The connection information is displayed in the terminal for convenience.) When the dungeon master is ready, they will push a map to your webpage. You will see either a black screen or a partially covered image. You can zoom in/out and pan the map. On a long click you will place a "point of interest" on the map that will show as a red circle.
 
-To only show the map without any controls (e.g. on a TV), add `?map_only` to the address: `<YOUR_IPADDRESS>:<PORT>/?map_only`. This view can be opened in the same browser as the DM section.
+To only show the map without any controls (e.g. on a TV), add `?map_only` to the address: `<YOUR_IPADDRESS>:<PORT>/?map_only`. If you open it in the same browser as the DM section, no additional login is required. On another device, log in once with the player password. The map shows up as soon as the DM clicks "Send".
 
 ## Contributing
 

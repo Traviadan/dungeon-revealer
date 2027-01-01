@@ -644,9 +644,11 @@ const PlayerViewToolbar = (props: {
               mapSetPlayerView({ variables: { input: { mapId, area } } });
               if (props.isLive === false) {
                 showToast({
-                  title: "The players will see this view once the map is live.",
+                  title: "The map is not live yet.",
+                  description:
+                    'Click "Send" to show the map to the players. They will then see this view.',
                   status: "info",
-                  duration: 3000,
+                  duration: 6000,
                   isClosable: true,
                   position: "top",
                 });
