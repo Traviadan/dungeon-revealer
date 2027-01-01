@@ -56,7 +56,6 @@ const validate: typeof originalValidate = (...args) => {
 };
 
 type Dependencies = {
-  roleMiddleware: any;
   socketSessionStore: SocketSessionStore;
   db: Database;
   socketServer: IOServer;

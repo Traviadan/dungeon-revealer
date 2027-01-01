@@ -9,6 +9,7 @@ import * as RT from "fp-ts/lib/ReaderTask";
 import { handleFileUpload } from "../file-upload";
 import { iterateStream } from "../iterate-stream";
 import { Readable } from "stream";
+import type { RoleMiddleware } from "../role-middleware";
 
 type ImportNoteResult =
   | {
@@ -72,11 +73,6 @@ const openZip = (filePath: string) => {
   const entries = iterateStream<unzipper.Entry>(unzipStream);
   fileStream.pipe(unzipStream);
   return { entries, failed, close: () => fileStream.destroy() };
-};
-
-type RoleMiddleware = {
-  dm: express.RequestHandler;
-  pc: express.RequestHandler;
 };
 
 type Dependencies = {

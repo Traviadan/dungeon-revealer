@@ -67,12 +67,12 @@ npm run compile:win
 
 The executables are located in the bin folder.
 
-## TypeScript Migration
+## TypeScript
 
-We are currently in the process of migrating the code base to TypeScript.
-All new files under `src` and `server` should be written in TypeScript.
+The code of the server and the frontend is written in TypeScript. Please do not add new JavaScript files under `src` and `server`.
 
-All new features should be built using TypeScript.
-Existing features can be ported over to TypeScript by adding changing the file extension from `.js` to `.ts`/`.tsx`.
+The build checks the types of the server. Run the following command after the build to check the types of the frontend:
 
-In case you want to help porting features over to TypeScript, feel free to open an issue or pull request.
+```bash
+npm run typecheck
+```

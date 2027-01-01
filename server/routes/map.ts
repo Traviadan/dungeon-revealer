@@ -1,43 +1,31 @@
-"use strict";
+import type { EventEmitter } from "events";
+import * as path from "path";
+import * as express from "express";
+import { handleFileUpload } from "../file-upload";
+import type { MapEntity, Maps } from "../maps";
+import { getRequestRole } from "../role-middleware";
+import type { RoleMiddleware } from "../role-middleware";
+import type { Settings } from "../settings";
+import { getInvalidTokenProperties, toPlayerMap } from "../token-updates";
+import { userFileHeaders } from "../user-file-headers";
+import { handleUnexpectedError, parseFileExtension } from "../util";
 
-const express = require("express");
-const path = require("path");
-const { handleUnexpectedError, parseFileExtension } = require("../util");
-const { handleFileUpload } = require("../file-upload");
-const { getInvalidTokenProperties, toPlayerMap } = require("../token-updates");
-const { userFileHeaders } = require("../user-file-headers");
-
-const mapToken = (token) => {
-  if (!token.reference) return token;
-  return {
-    ...token,
-    reference: {
-      ...token.reference,
-      id: token.reference.id,
-    },
-  };
+type Dependencies = {
+  roleMiddleware: RoleMiddleware;
+  maps: Maps;
+  settings: Settings;
+  emitter: EventEmitter;
 };
 
-const mapMap = (map) => {
-  if (!map) return map;
-  return {
-    ...map,
-    ...(map.tokens
-      ? {
-          tokens: map.tokens.map(mapToken),
-        }
-      : {}),
-  };
-};
-
-module.exports = ({ roleMiddleware, maps, settings, emitter }) => {
+export default ({ roleMiddleware, maps, settings, emitter }: Dependencies) => {
   const router = express.Router();
 
   /**
    * Players must only have access to the map that is currently shared with them.
    */
-  const getMapForRequest = (req) =>
-    req.role === "DM" || req.params.id === settings.get("currentMapId")
+  const getMapForRequest = (req: express.Request) =>
+    getRequestRole(req) === "DM" ||
+    req.params.id === settings.get("currentMapId")
       ? maps.get(req.params.id)
       : null;
 
@@ -121,7 +109,7 @@ module.exports = ({ roleMiddleware, maps, settings, emitter }) => {
         filePath,
         fileExtension: parseFileExtension(fileName),
       });
-      res.status(200).json({ error: null, data: mapMap(map) });
+      res.status(200).json({ error: null, data: map });
     })
   );
 
@@ -133,7 +121,7 @@ module.exports = ({ roleMiddleware, maps, settings, emitter }) => {
       emitter.emit("invalidate", `Map:${map.id}`);
       res.status(200).json({
         error: null,
-        data: mapMap(map),
+        data: map,
       });
     })
   );
@@ -145,7 +133,7 @@ module.exports = ({ roleMiddleware, maps, settings, emitter }) => {
       const map = await maps.updateFogLiveImage(req.params.id, filePath);
       settings.set("currentMapId", map.id);
       emitter.emit("invalidate", "Query.activeMap");
-      res.json({ error: null, data: mapMap(map) });
+      res.json({ error: null, data: map });
     })
   );
 
@@ -154,7 +142,7 @@ module.exports = ({ roleMiddleware, maps, settings, emitter }) => {
       error: null,
       data: {
         currentMapId: settings.get("currentMapId"),
-        maps: maps.getAll().map(mapMap),
+        maps: maps.getAll(),
       },
     });
   });
@@ -187,7 +175,8 @@ module.exports = ({ roleMiddleware, maps, settings, emitter }) => {
         },
       });
     }
-    const updates = {};
+    // the color is part of the grid nowadays
+    const updates: Partial<MapEntity> & { gridColor?: string } = {};
 
     if (req.body.title) {
       updates.title = req.body.title;
@@ -214,7 +203,7 @@ module.exports = ({ roleMiddleware, maps, settings, emitter }) => {
         res.json({
           error: null,
           data: {
-            map: mapMap(map),
+            map,
           },
         });
       })
@@ -222,6 +211,7 @@ module.exports = ({ roleMiddleware, maps, settings, emitter }) => {
   });
 
   router.patch("/map/:id/token/:tokenId", roleMiddleware.pc, (req, res) => {
+    const role = getRequestRole(req);
     const map = getMapForRequest(req);
 
     if (!map) {
@@ -236,7 +226,7 @@ module.exports = ({ roleMiddleware, maps, settings, emitter }) => {
 
     const token = map.tokens.find((token) => token.id === req.params.tokenId);
 
-    if (!token || (req.role === "PC" && token.isVisibleForPlayers === false)) {
+    if (!token || (role === "PC" && token.isVisibleForPlayers === false)) {
       return res.status(404).json({
         data: null,
         error: {
@@ -249,15 +239,15 @@ module.exports = ({ roleMiddleware, maps, settings, emitter }) => {
     let updates = {};
 
     if (
-      req.role === "DM" ||
-      (req.role === "PC" &&
+      role === "DM" ||
+      (role === "PC" &&
         token.isLocked === false &&
         token.isMovableByPlayers === true)
     ) {
       updates = { ...updates, x: req.body.x, y: req.body.y };
     }
 
-    if (req.role === "DM") {
+    if (role === "DM") {
       updates = {
         ...updates,
         type: req.body.type,
@@ -292,7 +282,7 @@ module.exports = ({ roleMiddleware, maps, settings, emitter }) => {
         res.json({
           error: null,
           data: {
-            map: mapMap(req.role === "DM" ? map : toPlayerMap(map)),
+            map: role === "DM" ? map : toPlayerMap(map),
           },
         });
         emitter.emit("invalidate", `Map:${map.id}`);

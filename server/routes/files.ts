@@ -1,11 +1,16 @@
-"use strict";
+import * as express from "express";
+import type { FileStorage } from "../file-storage";
+import { handleFileUpload } from "../file-upload";
+import type { RoleMiddleware } from "../role-middleware";
+import { userFileHeaders } from "../user-file-headers";
+import { handleUnexpectedError, parseFileExtension } from "../util";
 
-const express = require("express");
-const { handleUnexpectedError, parseFileExtension } = require("../util");
-const { handleFileUpload } = require("../file-upload");
-const { userFileHeaders } = require("../user-file-headers");
+type Dependencies = {
+  roleMiddleware: RoleMiddleware;
+  fileStorage: FileStorage;
+};
 
-module.exports = ({ roleMiddleware, fileStorage }) => {
+export default ({ roleMiddleware, fileStorage }: Dependencies) => {
   const router = express.Router();
 
   router.post(
@@ -74,7 +79,7 @@ module.exports = ({ roleMiddleware, fileStorage }) => {
   });
 
   router.get("/images", roleMiddleware.dm, (req, res) => {
-    let offset = req.query.offset ? parseInt(req.query.offset, 10) : 0;
+    let offset = req.query.offset ? parseInt(String(req.query.offset), 10) : 0;
     if (!Number.isSafeInteger(offset) || offset < 0) {
       offset = 0;
     }

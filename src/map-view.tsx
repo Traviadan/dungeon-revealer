@@ -1016,6 +1016,15 @@ const TextureElement = (props: {
 //   );
 // };
 
+// The types of all animated material properties are too complex for TypeScript.
+const AnimatedMarkerMaterial =
+  animated.meshStandardMaterial as unknown as React.FC<{
+    attach: "material";
+    color: string;
+    transparent: boolean;
+    opacity: SpringValue<number>;
+  }>;
+
 const MarkedAreaRenderer: React.FC<{
   x: number;
   y: number;
@@ -1069,9 +1078,9 @@ const MarkedAreaRenderer: React.FC<{
         attach="geometry"
         args={[initialRadius * (1 - 0.05), initialRadius, 128]}
       />
-      <animated.meshStandardMaterial
+      <AnimatedMarkerMaterial
         attach="material"
-        color={"red"}
+        color="red"
         transparent
         opacity={spring.opacity}
       />
