@@ -35,7 +35,7 @@ export const MarkAreaMapTool: MapTool = {
         }
 
         // TODO: investigate why the typings are wrong here.
-        // @ts-ignore
+        // @ts-expect-error The point is missing in the types of the event.
         const point: THREE.Vector3 = event.point;
 
         if (event.button === 0 && tap === true) {

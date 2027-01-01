@@ -14,14 +14,19 @@ export const usePersistedState = <T = unknown>(
     return model.decode(rawValue);
   });
 
+  const modelRef = React.useRef(model);
+  React.useEffect(() => {
+    modelRef.current = model;
+  });
+
   const isFirstRunRef = React.useRef(true);
   React.useEffect(() => {
     if (isFirstRunRef.current === true) {
       isFirstRunRef.current = false;
       return;
     }
-    window.localStorage.setItem(name, model.encode(value));
-  }, [value]);
+    window.localStorage.setItem(name, modelRef.current.encode(value));
+  }, [name, value]);
 
   return [value, setValue] as const;
 };

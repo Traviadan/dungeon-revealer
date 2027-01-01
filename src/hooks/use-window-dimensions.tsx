@@ -37,7 +37,7 @@ export const useAnimatedWindowDimensions = () => {
 
     window.addEventListener("resize", listener);
     return () => window.removeEventListener("resize", listener);
-  }, []);
+  }, [value]);
 
   return value;
 };

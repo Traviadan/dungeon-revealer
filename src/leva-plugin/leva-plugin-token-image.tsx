@@ -227,13 +227,12 @@ const TokenImageList = (props: {
             type="file"
             accept="image/*"
             onChange={(ev) => {
-              if (!ev.target.files) {
+              const file = ev.target.files?.[0];
+              const connection = pagination.data.tokenImages?.__id;
+              if (!file || !connection) {
                 return;
               }
-              props.onSelectFile(
-                ev.target.files[0]!,
-                pagination.data.tokenImages?.__id!
-              );
+              props.onSelectFile(file, connection);
             }}
           />
           {props.titleFilter === "" ? (

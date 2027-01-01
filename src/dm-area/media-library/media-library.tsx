@@ -133,26 +133,29 @@ export const MediaLibrary: React.FC<MediaLibraryProps> = ({ onClose }) => {
   const getIsMounted = useGetIsMounted();
   const accessToken = useAccessToken();
 
-  useAsyncEffect(function* (onCancel, cast) {
-    const task = sendRequest({
-      method: "GET",
-      headers: {
-        Authorization: accessToken ? `Bearer ${accessToken}` : null,
-      },
-      url: buildApiUrl("/images"),
-    });
-    onCancel(task.abort);
-    const result = yield* cast(task.done);
-    if (result.type === "success") {
-      const jsonResponse = JSON.parse(result.data);
-      dispatch({
-        type: "LOAD_INITIAL_RESULT",
-        data: {
-          items: jsonResponse.data.list,
+  useAsyncEffect(
+    function* (onCancel, cast) {
+      const task = sendRequest({
+        method: "GET",
+        headers: {
+          Authorization: accessToken ? `Bearer ${accessToken}` : null,
         },
+        url: buildApiUrl("/images"),
       });
-    }
-  }, []);
+      onCancel(task.abort);
+      const result = yield* cast(task.done);
+      if (result.type === "success") {
+        const jsonResponse = JSON.parse(result.data);
+        dispatch({
+          type: "LOAD_INITIAL_RESULT",
+          data: {
+            items: jsonResponse.data.list,
+          },
+        });
+      }
+    },
+    [accessToken]
+  );
 
   const fetchMoreTask = React.useRef<ISendRequestTask | null>(null);
   React.useEffect(() => fetchMoreTask?.current?.abort, []);
@@ -182,30 +185,33 @@ export const MediaLibrary: React.FC<MediaLibraryProps> = ({ onClose }) => {
         });
       }
     });
-  }, [state]);
+  }, [accessToken, getIsMounted, state]);
 
-  const deleteImageAction = React.useCallback((id: string) => {
-    const task = sendRequest({
-      method: "DELETE",
-      headers: {
-        Authorization: accessToken ? `Bearer ${accessToken}` : null,
-      },
-      url: buildApiUrl(`/images/${id}`),
-    });
+  const deleteImageAction = React.useCallback(
+    (id: string) => {
+      const task = sendRequest({
+        method: "DELETE",
+        headers: {
+          Authorization: accessToken ? `Bearer ${accessToken}` : null,
+        },
+        url: buildApiUrl(`/images/${id}`),
+      });
 
-    task.done.then((result) => {
-      if (getIsMounted() === false) return;
-      if (result.type === "success") {
-        const jsonResponse = JSON.parse(result.data);
-        dispatch({
-          type: "DELETE_ITEM_DONE",
-          data: {
-            deletedItemId: jsonResponse.data.deletedImageId,
-          },
-        });
-      }
-    });
-  }, []);
+      task.done.then((result) => {
+        if (getIsMounted() === false) return;
+        if (result.type === "success") {
+          const jsonResponse = JSON.parse(result.data);
+          dispatch({
+            type: "DELETE_ITEM_DONE",
+            data: {
+              deletedItemId: jsonResponse.data.deletedImageId,
+            },
+          });
+        }
+      });
+    },
+    [accessToken, getIsMounted]
+  );
 
   const updateImageAction = React.useCallback(
     (id: string, { title }: { title: string }) => {
@@ -234,7 +240,7 @@ export const MediaLibrary: React.FC<MediaLibraryProps> = ({ onClose }) => {
         }
       });
     },
-    []
+    [accessToken, getIsMounted]
   );
 
   const onScroll = useInvokeOnScrollEnd(
@@ -242,36 +248,39 @@ export const MediaLibrary: React.FC<MediaLibraryProps> = ({ onClose }) => {
       if (state.mode === "LOADED") {
         fetchMore();
       }
-    }, [state])
+    }, [fetchMore, state])
   );
 
   const [reactTreeNode, showSelectFileDialog] = useSelectFileDialog(
-    React.useCallback((file) => {
-      const formData = new FormData();
-      formData.append("file", file);
+    React.useCallback(
+      (file) => {
+        const formData = new FormData();
+        formData.append("file", file);
 
-      const task = sendRequest({
-        url: buildApiUrl("/images"),
-        method: "POST",
-        body: formData,
-        headers: {
-          Authorization: accessToken ? `Bearer ${accessToken}` : null,
-        },
-      });
+        const task = sendRequest({
+          url: buildApiUrl("/images"),
+          method: "POST",
+          body: formData,
+          headers: {
+            Authorization: accessToken ? `Bearer ${accessToken}` : null,
+          },
+        });
 
-      task.done.then((response) => {
-        if (getIsMounted() === false) return;
-        if (response.type === "success") {
-          const result = JSON.parse(response.data);
-          dispatch({
-            type: "CREATE_ITEM_DONE",
-            data: {
-              item: result.data.item,
-            },
-          });
-        }
-      });
-    }, [])
+        task.done.then((response) => {
+          if (getIsMounted() === false) return;
+          if (response.type === "success") {
+            const result = JSON.parse(response.data);
+            dispatch({
+              type: "CREATE_ITEM_DONE",
+              data: {
+                item: result.data.item,
+              },
+            });
+          }
+        });
+      },
+      [accessToken, getIsMounted]
+    )
   );
 
   return (

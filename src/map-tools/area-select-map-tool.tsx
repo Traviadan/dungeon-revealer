@@ -40,10 +40,7 @@ export const Rectangle = (props: {
     return [p1, [p2[0], p1[1], 0], p2, [p1[0], p2[1], 0], p1];
   }, [props.p1, props.p2]);
 
-  const points = React.useMemo<Array<[number, number, number]>>(getPoints, [
-    props.p1,
-    props.p2,
-  ]);
+  const points = React.useMemo(() => getPoints(), [getPoints]);
   const ref = React.useRef<null | ThreeLine2>(null);
 
   useFrame(() => {
@@ -166,22 +163,23 @@ export const AreaSelectMapTool: MapTool = {
       lastPointerPosition: null as null | SpringValue<[number, number, number]>,
     }));
 
+    const { vector, coordinates } = props.mapContext.helper;
     const gridDimensions = React.useMemo(
       () => ({
-        columnDimensions: props.mapContext.helper.vector.canvasToThree(
-          props.mapContext.helper.vector.imageToCanvas([
+        columnDimensions: vector.canvasToThree(
+          vector.imageToCanvas([
             gridContext.state.columnWidth,
             gridContext.state.columnHeight,
           ])
         ),
-        gridPosition: props.mapContext.helper.coordinates.canvasToThree(
-          props.mapContext.helper.coordinates.imageToCanvas([
+        gridPosition: coordinates.canvasToThree(
+          coordinates.imageToCanvas([
             gridContext.state.offsetX,
             gridContext.state.offsetY,
           ])
         ),
       }),
-      [gridContext.state]
+      [gridContext.state, vector, coordinates]
     );
 
     const fadeWidth = 0.05;
@@ -204,7 +202,7 @@ export const AreaSelectMapTool: MapTool = {
 
     const getSnappedX = (x: number) => {
       let currentX = gridDimensions.gridPosition[0];
-      let step =
+      const step =
         (x > gridDimensions.gridPosition[0] ? 1 : -1) *
         gridDimensions.columnDimensions[0];
 
@@ -217,7 +215,7 @@ export const AreaSelectMapTool: MapTool = {
 
     const getSnappedY = (y: number) => {
       let currentY = gridDimensions.gridPosition[1];
-      let step =
+      const step =
         (y > gridDimensions.gridPosition[1] ? 1 : -1) *
         gridDimensions.columnDimensions[1];
 

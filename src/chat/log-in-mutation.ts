@@ -44,7 +44,7 @@ export const useLogInMutation = (): [boolean, () => Promise<void>] => {
         },
       });
     });
-  }, [mutation]);
+  }, [mutation, getIsMounted]);
 
   return [isLoggedIn, logIn];
 };

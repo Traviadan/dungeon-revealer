@@ -50,7 +50,7 @@ type UploadRegisterRecord = {
 const validate: typeof originalValidate = (...args) => {
   try {
     return originalValidate(...args);
-  } catch (err) {
+  } catch {
     return [new GraphQLError("Invalid document.")];
   }
 };

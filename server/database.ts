@@ -24,17 +24,19 @@ const runMigrations = async (
   if (result) {
     userVersion = result.user_version || 0;
   }
-  // eslint-disable-next-line default-case
   switch (userVersion) {
     case 0: {
       await migration0.migrate({ db });
     }
+    // fall through
     case 1: {
       await migration1.migrate({ db, dataPath });
     }
+    // fall through
     case 2: {
       await migration2.migrate({ db });
     }
+    // fall through
     case 3: {
       await migration3.migrate({ db });
     }

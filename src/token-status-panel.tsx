@@ -92,7 +92,7 @@ const parseHitPoints = (value: string) => {
 };
 
 /** The value all items have in common or `null`. */
-const getCommonValue = <T extends unknown>(values: Array<T>) =>
+const getCommonValue = <T,>(values: Array<T>) =>
   values.every((value) => value === values[0]) ? values[0] ?? null : null;
 
 const blurOnEnter = (ev: React.KeyboardEvent<HTMLInputElement>) => {

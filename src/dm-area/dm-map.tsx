@@ -628,7 +628,7 @@ const PlayerViewToolbar = (props: {
     sync();
     const interval = setInterval(sync, PLAYER_VIEW_SYNC_INTERVAL);
     return () => clearInterval(interval);
-  }, [isFollowing, mapId]);
+  }, [isFollowing, mapId, controlRef, mapSetPlayerView]);
 
   return (
     <Toolbar horizontal>
@@ -777,6 +777,8 @@ export const DmMap = (props: {
     isConfiguringGridRef.current = isConfiguringGrid;
   });
 
+  const { sendLiveMap } = props;
+
   React.useEffect(() => {
     const listener = (ev: KeyboardEvent) => {
       if (isConfiguringGridRef.current) {
@@ -805,7 +807,7 @@ export const DmMap = (props: {
             if (!context) {
               return;
             }
-            props.sendLiveMap(context.fogCanvas);
+            sendLiveMap(context.fogCanvas);
           }
           break;
         }
@@ -814,7 +816,7 @@ export const DmMap = (props: {
     window.document.addEventListener("keydown", listener);
 
     return () => window.document.removeEventListener("keydown", listener);
-  }, []);
+  }, [controlRef, sendLiveMap, setActiveToolId]);
 
   const [confirmDialogNode, showDialog] = useConfirmationDialog();
 

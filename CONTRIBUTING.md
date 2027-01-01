@@ -76,3 +76,9 @@ The build checks the types of the server. Run the following command after the bu
 ```bash
 npm run typecheck
 ```
+
+ESLint checks the whole code for common mistakes. The rules are in `eslint.config.js`:
+
+```bash
+npm run eslint
+```

@@ -85,7 +85,7 @@ const tryParseJsonSafe = (key: string) =>
           };
       }
     }),
-    E.fold((err) => null, identity)
+    E.fold(() => null, identity)
   );
 
 type ComplexOption = Exclude<
@@ -232,7 +232,7 @@ const ComplexChatMessageButton = (props: {
             variables: JSON.stringify(
               Object.fromEntries([
                 ...props.variables.entries(),
-                ...Array.from(props.controls.entries()).map(([name, _]) => [
+                ...Array.from(props.controls.entries()).map(([name]) => [
                   name,
                   state[name],
                 ]),

@@ -165,7 +165,7 @@ export const ContextMenuRenderer = (props: {
                   const tokens = getTokens(tokenIds);
                   setCopyContent(new Set(tokens.values()));
                 }}
-                isDisabled={selectedItems.size == 0}
+                isDisabled={selectedItems.size === 0}
               >
                 Copy tokens ({selectedItems.size})
               </MenuItem>
@@ -181,7 +181,7 @@ export const ContextMenuRenderer = (props: {
                     },
                   });
                 }}
-                isDisabled={selectedItems.size == 0}
+                isDisabled={selectedItems.size === 0}
               >
                 Delete tokens ({selectedItems.size})
               </MenuItem>

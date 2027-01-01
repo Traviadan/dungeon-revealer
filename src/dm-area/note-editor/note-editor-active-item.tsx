@@ -69,7 +69,7 @@ export const NoteEditorActiveItem: React.FC<{
       update(content);
     }
     previousContent.current = content;
-  }, [content]);
+  }, [content, update]);
 
   return (
     <>

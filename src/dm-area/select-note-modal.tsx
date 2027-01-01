@@ -96,16 +96,15 @@ const ActiveNoteRenderer = (props: {
 export const SelectNoteModal: React.FC<{
   onSelectNote: (documentId: string) => void;
   onClose: () => void;
-}> = (props) => {
+}> = ({ onSelectNote, onClose }) => {
   const sideBarData = useQuery<selectNoteModal_NotesQuery>(
     SelectNoteModal_ReferenceQuery,
     {}
   );
-  const [activeNoteId, setActiveNoteId] =
-    React.useState<{
-      id: string;
-      documentId: string;
-    } | null>(null);
+  const [activeNoteId, setActiveNoteId] = React.useState<{
+    id: string;
+    documentId: string;
+  } | null>(null);
   const [mutate] =
     useMutation<selectNoteModal_NoteCreateMutation>(NoteCreateMutation);
 
@@ -119,20 +118,20 @@ export const SelectNoteModal: React.FC<{
         },
       },
       onCompleted: (data) => {
-        props.onSelectNote(data.noteCreate.note.documentId);
+        onSelectNote(data.noteCreate.note.documentId);
       },
     });
-  }, [mutate]);
+  }, [mutate, onSelectNote]);
 
   const attachExistingNote = React.useCallback(() => {
     if (!activeNoteId) return;
-    props.onSelectNote(activeNoteId.documentId);
-  }, [activeNoteId]);
+    onSelectNote(activeNoteId.documentId);
+  }, [activeNoteId, onSelectNote]);
 
   if (!sideBarData?.data) return null;
 
   return (
-    <Modal onPressEscape={props.onClose} onClickOutside={props.onClose}>
+    <Modal onPressEscape={onClose} onClickOutside={onClose}>
       <Modal.Dialog>
         <Modal.Header>
           <Modal.Heading3>Attach Note</Modal.Heading3>
@@ -158,7 +157,7 @@ export const SelectNoteModal: React.FC<{
           <Modal.Actions>
             <Modal.ActionGroup>
               <div>
-                <Button.Tertiary onClick={props.onClose}>Abort</Button.Tertiary>
+                <Button.Tertiary onClick={onClose}>Abort</Button.Tertiary>
               </div>
               <div>
                 <Button.Primary tabIndex={1} onClick={attachNewNote}>

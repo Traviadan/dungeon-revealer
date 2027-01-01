@@ -97,9 +97,9 @@ export const TokenImageCropper = (props: {
       height: cropperRef.current.imageRef.height,
     };
 
-    let ratio = imageDimensions.width / imageDimensions.height;
-    let width = imageDimensions.width;
-    let height = imageDimensions.height;
+    const ratio = imageDimensions.width / imageDimensions.height;
+    const width = imageDimensions.width;
+    const height = imageDimensions.height;
 
     const minBoundSide = Math.min(bounds.width - 30, bounds.height - 30);
 
@@ -112,7 +112,7 @@ export const TokenImageCropper = (props: {
       minZoom = sideLength / imageDimensions.height;
     }
 
-    let maxZoom = (imageDimensions.width * 4) / sideLength;
+    const maxZoom = (imageDimensions.width * 4) / sideLength;
     setCropSize({ height: sideLength, width: sideLength, minZoom, maxZoom });
     setZoom((zoom) => {
       if (zoom < minZoom) {
@@ -211,7 +211,7 @@ export const TokenImageCropper = (props: {
           position="relative"
         >
           <Cropper
-            // @ts-ignore
+            // @ts-expect-error The ref is missing in the types of the library.
             ref={cropperRef}
             image={props.imageUrl}
             crop={crop}

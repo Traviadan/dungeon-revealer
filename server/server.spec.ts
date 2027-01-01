@@ -65,7 +65,7 @@ const request = (
           let json: any = null;
           try {
             json = JSON.parse(text);
-          } catch (err) {}
+          } catch {}
           resolve({
             status: res.statusCode!,
             headers: res.headers,

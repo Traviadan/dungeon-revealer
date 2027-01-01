@@ -8,22 +8,19 @@ import React, {
   useLayoutEffect,
   useState,
 } from "react";
-// @ts-ignore
 import { Text as TextMeshImpl } from "troika-three-text";
 import { extend, ReactThreeFiber } from "react-three-fiber";
-// @ts-ignore
 import mergeRefs from "react-merge-refs";
 
 extend({ TextMeshImpl });
 
 type TextMesh = ReactThreeFiber.Object3DNode<
-  // @ts-ignore
+  // @ts-expect-error The library has no types.
   TextMeshImpl,
   typeof TextMeshImpl
 >;
 declare global {
   namespace JSX {
-    // eslint-disable-next-line @typescript-eslint/interface-name-prefix
     interface IntrinsicElements {
       textMeshImpl: TextMesh;
     }
@@ -64,7 +61,7 @@ export const CanvasText = forwardRef<CanvasTextRef, Props>(
     const textRef = useRef<typeof TextMeshImpl>();
     const [baseMtl, setBaseMtl] = useState();
     const [nodes, text] = useMemo(() => {
-      let n: React.ReactNode[] = [];
+      const n: React.ReactNode[] = [];
       let t = "";
       Children.forEach(children, (child) => {
         if (typeof child === "string") t += child;

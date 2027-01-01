@@ -175,7 +175,7 @@ export const BrushToolContextProvider = (props: {
       setState,
       handlers,
     }),
-    [state, handlers]
+    [state, setState, handlers]
   );
 
   return (

@@ -1,7 +1,7 @@
 /// <reference types="react-scripts" />
 
 module "babel-plugin-relay/macro" {
-  export default (str: TemplateStringsArray) => any;
+  export default (_str: TemplateStringsArray) => any;
 }
 
 module "*.mp3" {
