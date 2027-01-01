@@ -44,7 +44,7 @@ Docker is the recommended way to run dungeon-revealer. The [docker image](https:
 | Tag      | Content                                         |
 | -------- | ----------------------------------------------- |
 | `latest` | The latest release.                             |
-| `v2.0.0` | A specific release.                             |
+| `v2.1.0` | A specific release.                             |
 | `dev`    | The current development state (`master` branch) |
 
 To create an instance, run the following:
