@@ -21,13 +21,14 @@ import createGraphQLRouter from "./routes/graphql";
 import createNotesRouter from "./routes/notes";
 import { createAccessControl, redactCredentials } from "./access-control";
 import { toPlayerMap } from "./token-updates";
+import { getRequestRole } from "./role-middleware";
+import type { RequestWithRole, RoleMiddleware } from "./role-middleware";
 import type {
   ErrorRequestHandler,
   RequestHandler,
   Request,
 } from "express-serve-static-core";
 
-type RequestWithRole = Request & { role: string | null };
 type ErrorWithStatus = Error & { status: number };
 
 export const bootstrapServer = async (env: ReturnType<typeof getEnv>) => {
@@ -91,7 +92,7 @@ export const bootstrapServer = async (env: ReturnType<typeof getEnv>) => {
   };
 
   const requiresPcRole: RequestHandler = (req, res, next) => {
-    const { role } = req as RequestWithRole;
+    const role = getRequestRole(req);
     if (role === "DM" || role === "PC") {
       next();
       return;
@@ -107,7 +108,7 @@ export const bootstrapServer = async (env: ReturnType<typeof getEnv>) => {
   };
 
   const requiresDmRole: RequestHandler = (req, res, next) => {
-    if ((req as RequestWithRole).role === "DM") {
+    if (getRequestRole(req) === "DM") {
       next();
       return;
     }
@@ -120,7 +121,7 @@ export const bootstrapServer = async (env: ReturnType<typeof getEnv>) => {
     });
   };
 
-  const roleMiddleware = {
+  const roleMiddleware: RoleMiddleware = {
     dm: requiresDmRole,
     pc: requiresPcRole,
   };
@@ -132,7 +133,7 @@ export const bootstrapServer = async (env: ReturnType<typeof getEnv>) => {
   apiRouter.get("/auth", (req, res) => {
     return res.status(200).json({
       data: {
-        role: (req as RequestWithRole).role,
+        role: getRequestRole(req),
       },
     });
   });
@@ -143,7 +144,7 @@ export const bootstrapServer = async (env: ReturnType<typeof getEnv>) => {
     if (activeMapId) {
       activeMap = maps.get(activeMapId);
     }
-    if (activeMap && (req as RequestWithRole).role !== "DM") {
+    if (activeMap && getRequestRole(req) !== "DM") {
       activeMap = toPlayerMap(activeMap);
     }
 
@@ -194,7 +195,6 @@ export const bootstrapServer = async (env: ReturnType<typeof getEnv>) => {
   const { router: graphqlRouter, socketIOGraphQLServer } = createGraphQLRouter({
     socketServer: io,
     socketSessionStore,
-    roleMiddleware,
     db,
     fileStoragePath: path.join(env.DATA_DIRECTORY, "files"),
     publicUrl: env.PUBLIC_URL,

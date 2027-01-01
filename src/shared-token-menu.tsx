@@ -265,7 +265,8 @@ const MultiTokenPanel = (props: { currentMapId: string }) => {
 
   const [, set] = useControls(
     () => {
-      const firstItem = selectedItems.values().next().value;
+      // there is always at least one selected token
+      const [firstItem] = selectedItems.values();
 
       return {
         color: {

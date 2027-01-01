@@ -1,33 +1,13 @@
 import * as React from "react";
 
-interface ClipboardItem {
-  new (input: { [contentType: string]: Blob }): ClipboardItem;
-}
-
-type AsyncClipboardWriteFunction = (
-  input: Array<ClipboardItem>
-) => Promise<void>;
-
-declare global {
-  interface Window {
-    ClipboardItem: ClipboardItem | undefined;
-  }
-
-  interface Clipboard {
-    write?: AsyncClipboardWriteFunction;
-  }
-}
-
-interface AsyncClipboard extends Clipboard {
-  write: AsyncClipboardWriteFunction;
-}
-
 type ClipboardApi = {
-  clipboard: AsyncClipboard;
-  ClipboardItem: ClipboardItem;
+  clipboard: Clipboard;
+  ClipboardItem: typeof ClipboardItem;
 };
 
-export const getAsyncClipboardApi: () => ClipboardApi | null = () => {
+// The type definitions expect that the API is always available. Browsers only
+// provide it for secure origins, and some do not support it at all.
+export const getAsyncClipboardApi = (): ClipboardApi | null => {
   if (
     typeof window === "undefined" ||
     typeof window.navigator.clipboard === "undefined" ||
@@ -38,7 +18,7 @@ export const getAsyncClipboardApi: () => ClipboardApi | null = () => {
   }
   return {
     ClipboardItem: window.ClipboardItem,
-    clipboard: navigator.clipboard as AsyncClipboard,
+    clipboard: navigator.clipboard,
   };
 };
 

@@ -463,6 +463,43 @@ describe("maps", () => {
   });
 });
 
+test("the dm can change the settings of a map", async () => {
+  const dm = await authenticate(DM, "admin");
+  const { mapId } = await createActiveMapWithTokens(dm);
+  const url = `/api/map/${mapId}`;
+  const grid = {
+    color: "#ff0000",
+    offsetX: 1,
+    offsetY: 2,
+    columnWidth: 50,
+    columnHeight: 60,
+  };
+
+  const updated = await request("PATCH", url, {
+    password: DM,
+    json: { title: "Renamed", grid, showGridToPlayers: true },
+  });
+  const expected = {
+    title: "Renamed",
+    grid,
+    showGrid: true,
+    showGridToPlayers: true,
+  };
+  expect(updated.json.data.map).toMatchObject(expected);
+  expect((await request("GET", url, { password: DM })).json.data).toMatchObject(
+    expected
+  );
+
+  const unchanged = await request("PATCH", url, { password: DM, json: {} });
+  expect(unchanged.json.data.map).toMatchObject(expected);
+  expect(
+    (await request("PATCH", url, { password: PC, json: {} })).status
+  ).toEqual(401);
+  expect(
+    (await request("PATCH", "/api/map/foo", { password: DM, json: {} })).status
+  ).toEqual(404);
+});
+
 describe("token status", () => {
   const updateTokens = (
     client: Client,

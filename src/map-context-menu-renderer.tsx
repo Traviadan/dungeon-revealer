@@ -152,7 +152,7 @@ export const ContextMenuRenderer = (props: {
       position="absolute"
       left={state.clientPosition.x}
       top={state.clientPosition.y}
-      onContextMenu={(ev) => ev.preventDefault()}
+      onContextMenu={(ev: React.MouseEvent) => ev.preventDefault()}
     >
       <Menu defaultIsOpen={true} onClose={() => showContextMenu(null)}>
         <MenuList>

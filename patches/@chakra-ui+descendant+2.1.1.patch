@@ -1,0 +1,31 @@
+diff --git a/node_modules/@chakra-ui/descendant/src/use-descendant.ts b/node_modules/@chakra-ui/descendant/src/use-descendant.ts
+index 227eae3..4aba7aa 100644
+--- a/node_modules/@chakra-ui/descendant/src/use-descendant.ts
++++ b/node_modules/@chakra-ui/descendant/src/use-descendant.ts
+@@ -7,7 +7,7 @@ import { useSafeLayoutEffect, cast } from "./utils"
+  * @internal
+  * React hook that initializes the DescendantsManager
+  */
+-function useDescendants<T extends HTMLElement = HTMLElement, K = {}>() {
++function useDescendants<T extends HTMLElement = HTMLElement, K extends Record<string, any> = {}>() {
+   const descendants = useRef(new DescendantsManager<T, K>())
+   useSafeLayoutEffect(() => {
+     return () => descendants.current.destroy()
+@@ -41,7 +41,7 @@ const [
+  * - ref callback to register the descendant
+  * - Its enabled index compared to other enabled descendants
+  */
+-function useDescendant<T extends HTMLElement = HTMLElement, K = {}>(
++function useDescendant<T extends HTMLElement = HTMLElement, K extends Record<string, any> = {}>(
+   options?: DescendantOptions<K>,
+ ) {
+   const descendants = useDescendantsContext()
+@@ -82,7 +82,7 @@ function useDescendant<T extends HTMLElement = HTMLElement, K = {}>(
+ 
+ export function createDescendantContext<
+   T extends HTMLElement = HTMLElement,
+-  K = {}
++  K extends Record<string, any> = {}
+ >() {
+   type ContextProviderType = React.Provider<DescendantsManager<T, K>>
+   const ContextProvider = cast<ContextProviderType>(DescendantsContextProvider)
